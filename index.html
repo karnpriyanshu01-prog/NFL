@@ -72,6 +72,34 @@ code{background:#eee;padding:1px 4px;border-radius:3px}
 .cnt{float:right;font-size:11px;color:var(--mut)}.cnt.bad{color:var(--bad)}.cnt.ok{color:var(--ok)}
 .chk{list-style:none;padding:0;margin:0}.chk li{padding:3px 0}.chk li:before{content:'○ ';color:var(--mut)}.chk li.ok:before{content:'● ';color:var(--ok)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+
+.lg{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font:700 12px system-ui;flex:none;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.lg img{width:100%;height:100%;object-fit:contain;background:#fff}
+.mrow{display:grid;grid-template-columns:150px minmax(0,1fr) auto minmax(0,1fr);gap:10px 14px;align-items:end}
+.mrow .side{display:flex;gap:8px;align-items:center}
+.mrow .side select{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:5px;background:#fff;font-size:15px}
+.mrow .sc{display:flex;gap:6px;align-items:center}
+.mrow .sc input{width:64px;text-align:center;font-size:20px;font-weight:700;padding:6px;border:1px solid var(--line);border-radius:5px}
+.mrow .tm input{padding:7px;border:1px solid var(--line);border-radius:5px;width:100%}
+details.more{margin-top:10px}details.more summary{cursor:pointer;color:var(--mut);font-size:13px}
+details.more .row{margin-top:8px}
+.srow{display:grid;grid-template-columns:34px minmax(150px,1.5fr) repeat(6,56px) 52px 64px;gap:8px;align-items:center;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.srow.h{background:transparent;border:0;font-size:11px;text-transform:uppercase;color:var(--mut);letter-spacing:.05em;padding-top:0;padding-bottom:0}
+.srow.h span{text-align:center}.srow.h span:nth-child(-n+2){text-align:left}
+.srow .rk{width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700}
+.srow:nth-child(2) .rk{background:var(--gold);color:var(--navy)}
+.srow:nth-child(2){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.srow .tn{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}
+.srow input{width:100%;padding:6px 2px;text-align:center;border:1px solid var(--line);border-radius:5px;font-size:15px}
+.srow .gd{text-align:center;color:var(--mut)}.srow input.pt{font-weight:800;border-color:var(--navy);background:#f6f4ee}
+.srow label{display:none;font-size:10px;color:var(--mut)}
+.gp{margin-bottom:6px;font-size:13px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+@media(max-width:900px){
+ .mrow{grid-template-columns:1fr;align-items:stretch}.mrow .sc{justify-content:center}
+ .srow{grid-template-columns:34px 1fr repeat(4,1fr);row-gap:6px}.srow.h{display:none}
+ .srow .tn{grid-column:2/-1}.srow .rk{grid-row:span 2}.srow label{display:block;text-align:center}
+ .srow>div.c{display:block}
+}
 @media(max-width:980px){.two{display:block}}
 @media(max-width:760px){.layout{display:block}nav.side{width:auto;display:flex;overflow-x:auto;padding:0}nav.side h6{display:none}nav.side a{white-space:nowrap;padding:10px 12px}.row .w2{grid-column:auto}main{padding:12px}}
 </style>
@@ -235,7 +263,8 @@ function loadPages(){
   return go().then(function(){
     all.forEach(function(p){S.pages[p.title.toLowerCase()]={id:p.id,title:p.title,url:p.url||'',status:p.status,lines:htmlToLines(p.content)}});
     Object.keys(LISTS).forEach(function(k){var p=S.pages[k.toLowerCase()];S.data[k]=parseList(LISTS[k],p?p.lines:[])});
-    S.data.Standings={lines:(S.pages.standings?S.pages.standings.lines:[]).slice()};
+    S.data.Standings={lines:(S.pages.standings?S.pages.standings.lines:[]).slice()};S.st=null;
+    if(!S.data.Teams.rows.length){S.data.Teams.rows=defaultRows();S.dirty.Teams=true}
   });
 }
 function savePage(title,lines){
@@ -288,7 +317,18 @@ document.addEventListener('click',function(e){
 });
 
 /* ---------- render ---------- */
-function teamNames(){return (S.data.Teams?S.data.Teams.rows:[]).map(function(r){return r[0]}).filter(Boolean)}
+var DEFAULT_TEAMS=['Dharan Bulls FC | Dharan, Koshi | | | | | | #0B2A5B/#C8102E/#FFFFFF','Kathmandu Rayzrs FC | Kathmandu, Bagmati | | | | | | #C8102E/#1D4ED8/#FFFFFF','Lalitpur City FC | Lalitpur, Bagmati | | | | | | #8E0F26/#F2B441/#2B2D33/#F6EEDC','Chitwan FC | Chitwan, Bagmati | | | | | | #6B1226/#E8576C/#F3E6D0','Pokhara Thunders FC | Pokhara, Gandaki | | | | | | #1D4ED8/#F28A1B/#0B2A6B','Butwal Lumbini FC | Butwal, Lumbini | | | | | | #7A1530/#F2B441/#FFFFFF','Dhangadhi FC | Dhangadhi, Sudurpashchim | | | | | | #F2C300/#1D4ED8','Jhapa FC | Jhapa, Koshi | | | | | | #1D4ED8/#FFFFFF','Birgunj Allstars FC | Birgunj, Madhesh | | | | | | #141414/#F2B441/#F28A1B','Karnali Surkhet FC | Surkhet, Karnali | | | | | | #166534/#FFFFFF/#C0C6D0'];
+var BUILTIN={"chitwan-fc":["Founded | 2021","Home ground | Krishnapur Sports Stadium, Bharatpur","Nickname | The Herd","Tagline | #BornOnTheGrasslands","Owner | IME Group","Owner note | Sachin Dhakal represents the club on the league board.","Head coach | Nabin Neupane (2025 season)","Colour names | Maroon, Coral, Cream","Facebook | https://www.facebook.com/FCchitwan/","Instagram | https://www.instagram.com/chitwanfc/","== Story","Heading | The Herd of the grasslands","Chitwan FC began as FC Chitwan in March 2021, one of the original Nepal Super League franchises, and plays in Bharatpur at Krishnapur Sports Stadium. After ending its first two seasons near the bottom of the table, the club reached the playoffs for the first time in 2025.","In December 2026 it rebranded as Chitwan FC with a new crest built around the chital, the spotted deer of the Chitwan grasslands, and announced Nepal midfielder Laken Limbu as its marquee player for the new league.","== Milestones","26 April 2021: the club plays its first match, against Lalitpur City.","2025: a 3–1 comeback win over Dhangadhi in the last league game secures a first playoff place.","December 2026: rebrand to Chitwan FC with a new crest.","13 December 2026: Laken Limbu announced as marquee player.","== Seasons","2021 | Founding season, 7th of 7","2023 | 7th of 9","2025 | First playoff place, 3rd after the league stage","== Squad","Laken Limbu | Marquee player · Midfielder","Anjan Bista | 2025 marquee signing","Nodir Mavlonov | Played for the club","Jaya Gurung | Played for the club","Bharat Khawas | Played for the club"],"kathmandu-rayzrs-fc":["Founded | 2021","Home ground | Dasharath Rangasala","Tagline | #RajdhaniKoSaan","Owner | MAW Group","Owner note | The Yamaha distributor. Vishnu Kumar Agarwal represents the club on the league board.","Head coach | Patrick De Wilde, Belgium (2025 season)","Captain | Kuldip Karki (2025 season)","Colour names | Rayzrs red, Royal blue, White","Facebook | https://www.facebook.com/ktmrayzrs/","Instagram | https://www.instagram.com/kathmandu_rayzrs/","== Story","Heading | The capital’s club","Kathmandu Rayzrs FC was formed in March 2021 and won the first Nepal Super League title that year, beating Dhangadhi 1–0 in the final. The club plays at Dasharath Rangasala and is owned by MAW Group.","It finished third in the league in 2023 and fifth of seven in 2025. For the new league the club announced Mani Kumar Lama as its marquee player on 10 December 2026.","== Milestones","24 April 2021: wins the first match in Nepal Super League history, against Lalitpur City.","2021: comes back from two goals down to beat Biratnagar City 5–4, the highest-scoring game of that season.","2021: Messouke Oloumou named best midfielder and Bal Gopal Maharjan best coach.","== Seasons","2021 | Champions, beat Dhangadhi 1–0 in the final","2023 | 3rd in the league, 4th overall","2025 | 5th of 7 in the league stage","== Squad","Mani Kumar Lama | Marquee player","Kuldip Karki | Captain, 2025","Messouke Oloumou | Played for the club","Vincent Koziello | Played for the club","Olivier Kingue | Played for the club","Bikesh Kuthu | Played for the club","Hishub Thapaliya | Played for the club","Rohan Karki | Played for the club","Mohamed Buya Turay | Played for the club"],"lalitpur-city-fc":["Founded | 2021","Home ground | Chyasal Stadium","Nickname | The Lakhey","Tagline | #AayoLakhey","Owner | Bhat-Bhateni Group","Owner note | Kalyan Gurung, chairman of Bhat-Bhateni Group, represents the club on the league board.","Head coach | Ian Gillan (season one)","Captain | Ananta Tamang","Colour names | Deep crimson, Marigold gold, Charcoal, Warm ivory","Facebook | https://www.facebook.com/Lalitpurcityfootballclub/","Instagram | https://www.instagram.com/lalitpurcityfootballclub/","X | https://x.com/LalitpurCtyFC","== Story","Heading | Aayo Lakhey","Formed in March 2021 to represent Patan, Lalitpur City is the only club to have won the Nepal Super League twice, in 2023 and 2025. It is owned by Bhat-Bhateni Group and plays at Chyasal Stadium.","Known as The Lakhey, the club went unbeaten through the 2025 league stage before beating Pokhara Thunders 2–1 in the final. Sanish Shrestha is its marquee signing for the new league.","== Milestones","2023: beats Dhangadhi 3–2 in the final on 30 December.","2023: Ananta Tamang is Player of the Tournament, Imoh Ezekiel wins the Golden Boot and Jeffrey Baltus is Best Goalkeeper.","2025: unbeaten in the league, then wins the final 2–1 with goals from Papa Ibou Kébé and Imoh Ezekiel.","== Seasons","2021 | 3rd, reached Qualifier 2","2023 | Champions","2025 | Champions, unbeaten in the league","== Squad","Sanish Shrestha | Marquee player","Pasang Lama | City star","Ananta Tamang | Captain · 2023 Player of the Tournament","Jeffrey Baltus | Goalkeeper · Best Goalkeeper 2023","Imoh Ezekiel | 2023 Golden Boot","Papa Ibou Kébé | Played for the club","Patrick Mota | Played for the club","Renan Araújo | Played for the club","Kervens Belfort | Played for the club","Chencho Gyeltshen | Played for the club","Santosh Khatri | Played for the club"],"pokhara-thunders-fc":["Founded | 2021","Home ground | Pokhara Rangasala","Nickname | The Thunders","Owner | Laxmi Group","Owner note | Nirakar Shrestha represents the club on the league board.","Head coach | Suman Shrestha (2025 season)","Captain | Ayush Ghalan","Colour names | Thunder blue, Orange, Deep blue","Facebook | https://www.facebook.com/pokharathunders/","Instagram | https://www.instagram.com/pokharathunders/","X | https://twitter.com/pokharathunders","YouTube | https://www.youtube.com/c/PokharaThundersFC","== Story","Heading | Thunder from the lake city","Pokhara Thunders FC was formed in March 2021 and is rooted in the lake city, with Laxmi Group as its owner. The club plays at Pokhara Rangasala.","It topped the league table in 2023 and reached its first final in 2025, losing 2–1 to Lalitpur City. Captain Ayush Ghalan was named the 2025 Most Valuable Player and goalkeeper Yves Priso the best goalkeeper, with five clean sheets in nine games.","== Milestones","2023: tops the league table, the club’s best regular season.","2025: reaches the final with a 3–0 win over Chitwan and a 1–0 extra-time win over Dhangadhi.","== Seasons","2021 | 5th of 7 in the founding season","2023 | Topped the league table","2025 | Runners-up, lost the final 2–1","== Squad","Ayush Ghalan | Captain · 2025 MVP","Yves Priso | Goalkeeper · Best Goalkeeper 2025","Sudil Rai | Played for the club","Saiddoston Djafarov | Played for the club","Michael Ijezie | Played for the club","Sujal Shrestha | Played for the club","Nawayug Shrestha | Played for the club"],"butwal-lumbini-fc":["Founded | 2021","Home ground | ANFA Technical Centre, Butwal","Nickname | The Monks","Owner | Yashoda Foods","Owner note | Nitesh Malpani represents the club on the league board.","Head coach | Pushpalal Sharma, Bhutan (2025 season)","Captain | Arik Bista","Colour names | Maroon, Gold, White","Facebook | https://www.facebook.com/Butwallumbinifc/","Instagram | https://www.instagram.com/butwallumbinifc/","X | https://x.com/blfcnepal","== Story","Heading | The Monks of Butwal","Butwal Lumbini FC was formed in March 2021 and is owned by Yashoda Foods. It won its first match 2–0 against Pokhara Thunders, reached the playoffs in the first season and took home the Fair Play award.","Nicknamed The Monks and playing in maroon at home, the club finished 6th of 9 in 2023 and 7th of 7 in 2025. It hired Pushpalal Sharma as head coach in 2025 and is one of the founding clubs of the Nepal Football League.","== Milestones","25 April 2021: wins its first match 2–0 against Pokhara Thunders.","2021: reaches the playoffs and wins the Fair Play award.","2025: the women’s side beats Pokhara Girls FC 2–0 in a women’s league qualifier.","== Seasons","2021 | 4th in the league, playoffs, Fair Play award","2023 | 6th of 9","2025 | 7th of 7","== Squad","Arik Bista | Captain","Manish Dangi | Played for the club","Bishal Shrestha | Played for the club","Stephane Binong | Played for the club","Kenta Hara | Played for the club","Nathan Mavila | Played for the club","Frank Ross | Played for the club"],"dhangadhi-fc":["Founded | 2021","Home ground | Dhangadhi Stadium","Tagline | #GoDreamers","Owner | Sudurpashchim Sports Ventures","Owner note | Founder Subash Shahi represents the club on the league board.","Head coach | Juan Manuel Martínez, Spain (2025 season)","Captain | Devendra Tamang","Colour names | Dreamers yellow, Royal blue","Facebook | https://www.facebook.com/DhangadhiFC/","Instagram | https://www.instagram.com/dhangadhifc/","X | https://x.com/DhangadhiFC","YouTube | https://www.youtube.com/@DhangadhiFC","TikTok | https://www.tiktok.com/@dhangadhiFC","== Story","Heading | Always in the hunt","Dhangadhi FC was unveiled in March 2021 by founder Subash Shahi, and entered a new era in 2026 under Sudurpashchim Sports Ventures. The club plays at Dhangadhi Stadium.","It is the only club to finish in the league’s top two in every Nepal Super League season, and played in both the 2021 and 2023 finals. Ahmad Hijazi was the 2025 top scorer with five goals.","== Milestones","2021: loses the final 1–0 to Kathmandu Rayzrs.","2023: beats Pokhara Thunders 4–3 on penalties after a 120th-minute equaliser to reach the final, then loses 3–2 to Lalitpur City.","== Seasons","2021 | Runners-up","2023 | Runners-up","2025 | 2nd in the league, 3rd overall","== Squad","Devendra Tamang | Captain","Ahmad Hijazi | 2025 top scorer","Kiran Chemjong | Goalkeeper · Best Goalkeeper 2021","Afeez Olawale Oladipo | Played for the club","Ashish Chaudhary | Played for the club","Dinesh Rajbanshi | Played for the club","Sergio Barboza | Played for the club"],"jhapa-fc":["Founded | 2011","Nickname | The Elephants","Owner | Arpan Bikram Khadka","Owner note | He represents the club on the league board.","Head coach | Oriol Mohedano Segura, Spain (2023 season)","Captain | Anjan Bista (2023 season)","Colour names | Royal blue, White","Facebook | https://www.facebook.com/JHAPAFC/","Instagram | https://www.instagram.com/jhapafc/","== Story","Heading | The Elephants of the east","Jhapa FC was founded in 2011 and made its Nepal Super League debut in 2023, finishing fifth of nine. In 2025 it ended sixth of seven and lost only once in six games.","The club signed Nepal winger Anjan Bista in 2022 and won its first league game, 1–0 over Butwal Lumbini, in December 2023. Its women’s team earned promotion to the ANFA Women’s League in September 2025.","== Milestones","2022: signs Anjan Bista as its marquee player.","December 2023: first league win, 1–0 over Butwal Lumbini, then a 2–0 win over Dhangadhi with ten men.","September 2025: the women’s team is promoted with a stoppage-time winner.","== Seasons","2023 | 5th of 9 on debut","2025 | 6th of 7","== Squad","Anjan Bista | Marquee player · Captain 2023","Jorge Canillas | Played for the club","Stefan Čupić | Played for the club","Samandar Ochilov | Played for the club","Nando Cózar | Played for the club","Dhiraj Thajali | Played for the club","Alhaji Gero | Played for the club"],"birgunj-allstars-fc":["Tagline | #PrideOfMadhesh","Head coach | Chetan Ghimire (announced 16 December 2026)","Instagram | https://www.instagram.com/birgunjallstarsfc/","Colour names | Black, Gold, Orange","== Story","Heading | Pride of Madhesh","Birgunj Allstars FC is one of the three new clubs in the Nepal Football League, representing Birgunj in Madhesh Province. Season one is its first.","Chetan Ghimire was named head coach on 16 December 2026, and Abishek Limbu was announced as the club’s marquee player on 12 December 2026.","== Milestones","12 December 2026: Abishek Limbu announced as marquee player.","16 December 2026: Chetan Ghimire announced as head coach.","== Squad","Abishek Limbu | Marquee player"],"karnali-surkhet-fc":["Nickname | The Snow Leopards","Head coach | Bal Gopal Shahukhala (announced 4 December 2026)","Owner note | Aman Pratap Adhikary is CEO and director of football.","Instagram | https://www.instagram.com/karnalisurkhetfc/","Colour names | Green, White, Silver","== Story","Heading | Snow Leopards of the west","Karnali Surkhet FC is one of the three new clubs in the Nepal Football League, representing Surkhet in Karnali Province. Season one is its first.","Bal Gopal Shahukhala is the club’s first head coach, Sumit Shrestha its marquee player and Dharbendra Kunwar its city star. Aman Pratap Adhikary, a former A-Division player, leads the club as CEO and director of football.","== Milestones","4 December 2026: Bal Gopal Shahukhala announced as first head coach.","8 December 2026: Sumit Shrestha announced as marquee player.","10 December 2026: Dharbendra Kunwar announced as city star.","== Squad","Sumit Shrestha | Marquee player","Dharbendra Kunwar | City star"],"dharan-bulls-fc":["Tagline | #EastIsRising","Instagram | https://www.instagram.com/dharanbullsfc/","Colour names | Navy, Red, White","== Story","Heading | The east is rising","Dharan Bulls FC is one of the three new clubs in the Nepal Football League, representing Dharan in Koshi Province. Season one is its first.","The club announced goalkeeper Kiran Chemjong as its marquee player on 7 December 2026. He has more than 100 caps for Nepal and two I-League titles.","== Milestones","7 December 2026: Kiran Chemjong announced as marquee player.","13 February 2027: season one kicks off.","== Squad","Kiran Chemjong | Marquee player · Goalkeeper"]}
+;
+function defaultRows(){return DEFAULT_TEAMS.map(function(l){var f=l.split('|').map(function(x){return x.trim()});while(f.length<9)f.push('');return f})}
+function teamRows(){var r=(S.data.Teams?S.data.Teams.rows:[]).filter(function(x){return x[0]});return r.length?r:defaultRows()}
+function teamNames(){return teamRows().map(function(r){return r[0]})}
+function teamInfo(n){var k=String(n||'').toLowerCase(),r=teamRows().filter(function(x){return x[0].toLowerCase()===k})[0];return r?{logo:r[3],col:(String(r[7]||'').split('/')[0]||'').trim()}:{logo:'',col:''}}
+function badge(n){var t=teamInfo(n),ini=String(n||'?').replace(/\s+FC$/i,'').trim().split(/\s+/).map(function(w){return w.charAt(0)}).join('').slice(0,3).toUpperCase();
+  return '<span class="lg" style="background:'+(/^#[0-9a-f]{3,8}$/i.test(t.col)?t.col:'#0E1726')+'">'+(/^https?:|^data:/.test(t.logo)?'<img src="'+esc(t.logo)+'" alt="">':esc(n?ini:'?'))+'</span>'}
+function todayIso(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function teamSelect(val,attrs){var names=teamNames();if(val&&names.indexOf(val)<0)names=names.concat([val]);
+  return '<select data-v '+attrs+'><option value="">Choose team</option>'+names.map(function(n){return '<option'+(n===val?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'}
 function nav(){
   var g0=[['posts','All posts'],['post','Write post']],g1=[['Fixtures'],['Results'],['standings','Standings']],g2=[['Teams'],['club','Club pages'],['Partners'],['Authors'],['Cities'],['Hero']];
   var h='<a data-t="dash" class="'+(S.tab==='dash'?'on':'')+'">Dashboard</a><h6>Blog</h6>';
@@ -311,6 +351,7 @@ function render(){
   if(t==='post')return viewPost();
   if(t==='standings')return viewStandings();
   if(t==='club')return viewClub();
+  if(t==='Fixtures'||t==='Results')return viewMatches(t);
   if(LISTS[t])return viewList(t);
 }
 function viewLogin(){
@@ -361,6 +402,7 @@ function viewList(k){
   var def=LISTS[k],d=S.data[k];
   var h='<h2>'+def.label+'</h2><p class="hint">'+def.hint+'</p><div class="bar"><button class="btn" id="l-add">+ Add</button><button class="btn" id="l-bulk">Paste many</button>'+(def.sort!=null?'<button class="btn" id="l-sort">Sort by date</button>':'')+
    '<span class="sp"></span><span id="l-dirty" class="tag warn" style="'+(S.dirty[k]?'':'display:none')+'">Unsaved</span><button class="btn pri" id="l-save" '+(S.dirty[k]?'':'disabled')+'>Save to Blogger</button></div>';
+  if(k==='Teams'&&!S.pages.teams)h+='<p class="card" style="border-color:var(--gold)"><b>These are the 10 default clubs.</b> Add logos and colours, then press <b>Save to Blogger</b> once. After that every other page uses these.</p>';
   if(d.pre.length)h+='<p class="hint mono">Kept lines: '+esc(d.pre.join(' · '))+'</p>';
   h+='<datalist id="dl-teams">'+teamNames().map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist><div id="l-rows">';
   d.rows.forEach(function(r,i){
@@ -416,40 +458,129 @@ function computeTable(){
   Object.keys(comps).forEach(function(c){out[c]=Object.keys(comps[c]).map(function(n){return comps[c][n]}).sort(function(x,y){return y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.n.localeCompare(y.n)})});
   return out;
 }
-function viewStandings(){
-  var tb=computeTable(),h='<h2>Standings</h2><p class="hint">The website already calculates the table from your Results page by itself (3 points win, 1 draw). You only need the box below if you want to type a table by hand, which then takes over. Leave it empty to stay automatic.</p><div class="sec">Calculated from Results (preview)</div>';
-  var cs=Object.keys(tb);
-  if(!cs.length)h+='<p class="hint">No finished results yet.</p>';
-  cs.forEach(function(c){
-    h+='<table class="t" style="margin-bottom:12px"><tr><th colspan="10">'+esc(c)+'</th></tr><tr><th>#  Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>';
-    tb[c].forEach(function(t,i){h+='<tr><td>'+(i+1)+'. '+esc(t.n)+'</td><td>'+t.p+'</td><td>'+t.w+'</td><td>'+t.d+'</td><td>'+t.l+'</td><td>'+t.gf+'</td><td>'+t.ga+'</td><td>'+(t.gf-t.ga)+'</td><td><b>'+t.pts+'</b></td><td>'+t.f.slice(-5).join('')+'</td></tr>'});
-    h+='</table>';
+
+var MSPEC={
+ Results:{d:0,home:3,away:6,sc:[4,5],more:[[1,'Competition'],[2,'Matchweek'],[7,'Status (FT = finished)'],[8,'Short summary',2],[9,'Report link']],def:function(){return [todayIso(),COMP,'','','','','','FT','','']}},
+ Fixtures:{d:0,t:1,home:4,away:5,venue:6,more:[[2,'Competition'],[3,'Matchweek']],def:function(){return ['','',COMP,'','','','']}}
+};
+function viewMatches(k){
+  var def=LISTS[k],d=S.data[k],sp=MSPEC[k],main=$('#main');
+  var h='<h2>'+def.label+'</h2><p class="hint">'+(k==='Results'?'Pick the two teams (logos appear by themselves), type the score and the date. That is all.':'Pick the two teams, the date and time. Logos appear by themselves.')+'</p><div class="bar"><button class="btn pri" id="l-add">+ Add '+(k==='Results'?'result':'match')+'</button><button class="btn" id="l-bulk">Paste many</button><button class="btn" id="l-sort">Newest first</button><span class="sp"></span><span id="l-dirty" class="tag warn" style="'+(S.dirty[k]?'':'display:none')+'">Unsaved</span><button class="btn pri" id="l-save" '+(S.dirty[k]?'':'disabled')+'>Save to Blogger</button></div>';
+  if(d.pre.length)h+='<p class="hint mono">Kept lines: '+esc(d.pre.join(' · '))+'</p>';
+  h+='<div id="l-rows">';
+  d.rows.forEach(function(r,i){
+    h+='<div class="card" data-i="'+i+'"><div class="mrow">'+
+     '<label class="f">Date<input type="date" data-v data-c="'+sp.d+'" value="'+esc(r[sp.d])+'"></label>'+
+     '<div class="side"><span class="bg">'+badge(r[sp.home])+'</span>'+teamSelect(r[sp.home],'data-c="'+sp.home+'" data-team="1"')+'</div>'+
+     (sp.sc?'<div class="sc"><input type="number" min="0" data-v data-c="'+sp.sc[0]+'" value="'+esc(r[sp.sc[0]])+'" placeholder="0"><b>:</b><input type="number" min="0" data-v data-c="'+sp.sc[1]+'" value="'+esc(r[sp.sc[1]])+'" placeholder="0"></div>':'<label class="f" style="width:110px">Time<input type="time" data-v data-c="'+sp.t+'" value="'+esc(r[sp.t])+'"></label>')+
+     '<div class="side"><span class="bg">'+badge(r[sp.away])+'</span>'+teamSelect(r[sp.away],'data-c="'+sp.away+'" data-team="1"')+'</div></div>';
+    if(sp.venue!=null)h+='<label class="f" style="margin-top:8px">Venue<input data-v data-c="'+sp.venue+'" value="'+esc(r[sp.venue])+'" placeholder="Ground name"></label>';
+    h+='<details class="more"><summary>More details</summary><div class="row">'+sp.more.map(function(m){return '<label class="f'+(m[2]===2?' w2':'')+'">'+m[1]+'<input data-v data-c="'+m[0]+'" value="'+esc(r[m[0]])+'"></label>'}).join('')+'</div></details>';
+    h+='<div class="tools"><span class="n">#'+(i+1)+'</span>';
+    if(k==='Fixtures')h+='<button class="btn sm" data-a="res">Enter result</button>';
+    h+='<button class="btn sm" data-a="up">↑</button><button class="btn sm" data-a="dn">↓</button><button class="btn sm" data-a="dup">Copy</button><button class="btn sm" data-a="del">Delete</button></div></div>';
   });
-  h+='<div class="sec">Manual table (optional)</div><p class="hint mono">== Competition name<br>Club | P | W | D | L | GF | GA | GD | Pts | Form</p><div class="bar"><button class="btn" id="st-gen">Fill from calculated table</button><button class="btn" id="st-clear">Clear (go back to automatic)</button><span class="sp"></span><span id="st-d" class="tag warn" style="'+(S.dirty.Standings?'':'display:none')+'">Unsaved</span><button class="btn pri" id="st-save" '+(S.dirty.Standings?'':'disabled')+'>Save to Blogger</button></div><label class="f"><textarea id="st-t" class="mono" style="min-height:240px">'+esc(S.data.Standings.lines.join('\n'))+'</textarea></label>';
-  $('#main').innerHTML=h;
-  function ch(){S.data.Standings.lines=$('#st-t').value.split('\n').map(function(x){return x.trim()}).filter(Boolean);S.dirty.Standings=true;$('#st-d').style.display='';$('#st-save').disabled=false;nav()}
-  $('#st-t').oninput=ch;
-  $('#st-gen').onclick=function(){var o=[];Object.keys(tb).forEach(function(c){o.push('== '+c);tb[c].forEach(function(t){o.push([t.n,t.p,t.w,t.d,t.l,t.gf,t.ga,t.gf-t.ga,t.pts,t.f.slice(-5).join('')].join(' | '))})});$('#st-t').value=o.join('\n');ch()};
-  $('#st-clear').onclick=function(){if(!confirm('Empty the manual table? The site will calculate from Results.'))return;$('#st-t').value='';ch()};
-  $('#st-save').onclick=function(){this.disabled=true;this.textContent='Saving…';saveKey('Standings')};
+  if(!d.rows.length)h+='<p class="hint">Nothing yet. Press + Add.</p>';
+  h+='</div>';
+  main.innerHTML=h;
+  function mark(){S.dirty[k]=true;$('#l-dirty').style.display='';$('#l-save').disabled=false;nav()}
+  main.oninput=function(e){var t=e.target.closest('[data-c]');if(!t)return;var i=+t.closest('[data-i]').getAttribute('data-i');d.rows[i][+t.getAttribute('data-c')]=t.value;mark()};
+  main.onchange=function(e){var t=e.target.closest('[data-team]');if(!t)return;var card=t.closest('.card');t.closest('.side').querySelector('.bg').innerHTML=badge(t.value)};
+  main.onclick=function(e){
+    var b=e.target.closest('[data-a]');if(!b)return;
+    var i=+b.closest('[data-i]').getAttribute('data-i'),a=b.getAttribute('data-a'),r=d.rows;
+    if(a==='del'){if(!confirm('Delete this row?'))return;r.splice(i,1)}
+    else if(a==='dup')r.splice(i+1,0,r[i].slice());
+    else if(a==='up'&&i>0){var t=r[i];r[i]=r[i-1];r[i-1]=t}
+    else if(a==='dn'&&i<r.length-1){var t2=r[i];r[i]=r[i+1];r[i+1]=t2}
+    else if(a==='res'){var f=r[i];S.data.Results.rows.push([f[0],f[2],f[3],f[4],'','',f[5],'FT','','']);S.dirty.Results=true;S.tab='Results';render();toast('Type the score, save Results, then delete this fixture.');return}
+    mark();viewMatches(k);
+  };
+  $('#l-add').onclick=function(){d.rows.push(sp.def());S.dirty[k]=true;viewMatches(k);var cs=document.querySelectorAll('#l-rows .card');if(cs.length)cs[cs.length-1].scrollIntoView({block:'center'})};
+  $('#l-bulk').onclick=function(){
+    modal('<h3>Paste many</h3><p class="hint">One per line, fields separated by <code>|</code>, in this order:<br><b>'+def.cols.map(function(c){return esc(c[1])}).join(' | ')+'</b></p><textarea id="m-t"></textarea><p><button class="btn pri" id="m-ok">Add rows</button> <button class="btn" id="m-x">Cancel</button></p>');
+    $('#m-x').onclick=closeModal;
+    $('#m-ok').onclick=function(){var p=parseList(def,$('#m-t').value.split('\n').map(function(x){return x.trim()}).filter(Boolean));p.rows.forEach(function(x){d.rows.push(x)});closeModal();S.dirty[k]=true;viewMatches(k);toast(p.rows.length+' rows added')};
+  };
+  $('#l-sort').onclick=function(){d.rows.sort(function(a,b){return String(b[0]).localeCompare(String(a[0]))});S.dirty[k]=true;viewMatches(k)};
+  $('#l-save').onclick=function(){this.disabled=true;this.textContent='Saving…';saveKey(k)};
+}
+
+/* ----- standings (table editor) ----- */
+function stInit(){
+  if(S.st)return;
+  var rows=[],comp=COMP,n=function(x){return parseInt(x,10)||0};
+  S.data.Standings.lines.forEach(function(l){
+    var m=l.match(/^==\s*(.+?)\s*=*$/);if(m){comp=m[1];return}
+    var f=l.split('|').map(function(x){return x.trim()});
+    if(f.length>=9&&f[0])rows.push({t:f[0],p:n(f[1]),w:n(f[2]),d:n(f[3]),l:n(f[4]),gf:n(f[5]),ga:n(f[6]),pts:n(f[8]),form:f[9]||''});
+  });
+  S.st={comp:comp,rows:rows};
+}
+function stSync(){teamNames().forEach(function(nm){if(!S.st.rows.some(function(r){return r.t.toLowerCase()===nm.toLowerCase()}))S.st.rows.push({t:nm,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,form:''})})}
+function stSort(){S.st.rows.sort(function(a,b){return b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.t.localeCompare(b.t)})}
+function stLines(){stSort();var o=['== '+S.st.comp];S.st.rows.forEach(function(r){o.push(rowLine([r.t,r.p,r.w,r.d,r.l,r.gf,r.ga,r.gf-r.ga,r.pts,r.form]))});return o}
+function viewStandings(){
+  stInit();stSync();stSort();
+  var main=$('#main');
+  var h='<h2>Standings</h2><p class="hint">All clubs are listed. Change the numbers after each match. The club with the most points goes to the top by itself. Points fill in automatically (win 3, draw 1) but you can type your own.</p>'+
+  '<div class="bar"><label class="f" style="min-width:260px;margin:0">Competition name<input data-v id="st-comp" value="'+esc(S.st.comp)+'"></label><span class="sp"></span><span id="st-d" class="tag warn" style="'+(S.dirty.Standings?'':'display:none')+'">Unsaved</span><button class="btn pri" id="st-save" '+(S.dirty.Standings?'':'disabled')+'>Save to Blogger</button></div>'+
+  '<div class="bar"><button class="btn sm" id="st-gen">Fill from Results</button><button class="btn sm" id="st-zero">Reset all numbers to 0</button><button class="btn sm" id="st-clear">Use automatic table instead (clear)</button></div><div id="st-list"></div>';
+  main.innerHTML=h;
+  var F=[['p','P'],['w','W'],['d','D'],['l','L'],['gf','GF'],['ga','GA']];
+  function draw(){
+    var o='<div class="srow h"><span>#</span><span>Club</span>'+F.map(function(f){return '<span>'+f[1]+'</span>'}).join('')+'<span>GD</span><span>Pts</span></div>';
+    S.st.rows.forEach(function(r,i){
+      o+='<div class="srow" data-i="'+i+'"><span class="rk">'+(i+1)+'</span><span class="tn">'+badge(r.t)+'<span>'+esc(r.t)+'</span></span>'+
+      F.map(function(f){return '<div class="c"><label>'+f[1]+'</label><input type="number" min="0" data-f="'+f[0]+'" value="'+r[f[0]]+'"></div>'}).join('')+
+      '<div class="c gd"><label>GD</label>'+(r.gf-r.ga>0?'+':'')+(r.gf-r.ga)+'</div><div class="c"><label>Pts</label><input class="pt" type="number" min="0" data-f="pts" value="'+r.pts+'"></div></div>';
+    });
+    $('#st-list').innerHTML=o;
+  }
+  draw();
+  function mark(){S.dirty.Standings=true;$('#st-d').style.display='';$('#st-save').disabled=false;nav()}
+  $('#st-comp').oninput=function(){S.st.comp=this.value;mark()};
+  $('#st-list').onchange=function(e){
+    var t=e.target.closest('[data-f]');if(!t)return;var r=S.st.rows[+t.closest('[data-i]').getAttribute('data-i')],f=t.getAttribute('data-f');
+    var autoP=r.p===r.w+r.d+r.l,autoPts=r.pts===3*r.w+r.d;
+    r[f]=Math.max(0,parseInt(t.value,10)||0);
+    if(f==='w'||f==='d'||f==='l'){if(autoP)r.p=r.w+r.d+r.l;if((f==='w'||f==='d')&&autoPts)r.pts=3*r.w+r.d}
+    mark();stSort();draw();
+  };
+  $('#st-gen').onclick=function(){
+    var tb=computeTable(),c=Object.keys(tb)[0];if(!c){toast('No finished results yet.',true);return}
+    if(!confirm('Replace the numbers with what the Results page adds up to?'))return;
+    S.st.rows.forEach(function(r){var t=tb[c].filter(function(x){return x.n.toLowerCase()===r.t.toLowerCase()})[0];
+      Object.assign(r,t?{p:t.p,w:t.w,d:t.d,l:t.l,gf:t.gf,ga:t.ga,pts:t.pts,form:t.f.slice(-5).join('')}:{p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,form:''})});
+    mark();stSort();draw();
+  };
+  $('#st-zero').onclick=function(){if(!confirm('Set every number to 0?'))return;S.st.rows.forEach(function(r){Object.assign(r,{p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,form:''})});mark();stSort();draw()};
+  $('#st-clear').onclick=function(){if(!confirm('Remove the typed table? The site will calculate it from Results.'))return;S.data.Standings.lines=[];S.st=null;S.dirty.Standings=true;saveKey('Standings').then(function(){S.st=null;viewStandings()})};
+  $('#st-save').onclick=function(){this.disabled=true;this.textContent='Saving…';S.data.Standings.lines=stLines();saveKey('Standings')};
 }
 
 /* ----- club pages ----- */
 function viewClub(){
   var teams=teamNames();
   if(!S.club||teams.indexOf(S.club)<0)S.club=teams[0]||'';
-  var h='<h2>Club pages</h2><p class="hint">Anything you fill here overrides the built-in club details. Leave a field empty to keep the built-in text.</p><div class="bar"><label class="f" style="min-width:240px">Club<select id="c-sel">'+teams.map(function(n){return '<option'+(n===S.club?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label></div>';
+  var h='<h2>Club pages</h2><p class="hint">Pick a club, edit its details, photos and social links, then press Save club page.</p><div class="bar"><label class="f" style="min-width:240px">Club<select id="c-sel">'+teams.map(function(n){return '<option'+(n===S.club?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label></div>';
   if(!teams.length){$('#main').innerHTML=h+'<p class="hint">Add teams first.</p>';return}
   var key='club:'+S.club;
-  if(!S.data[key]){var p=S.pages[S.club.toLowerCase()];S.data[key]=parseClub(p?p.lines:[])}
+  if(!S.data[key]){var p=S.pages[S.club.toLowerCase()],bk=slugify(S.club),bl=BUILTIN[bk]||BUILTIN[{'fc-chitwan':'chitwan-fc'}[bk]]||[];S.data[key]=parseClub(p?p.lines:bl);S.data[key]._built=!p&&bl.length>0}
   var d=S.data[key],page=S.pages[S.club.toLowerCase()];
   h+='<div class="bar"><span>'+(page?'<span class="tag ok">Custom page exists</span> <span class="mono">'+esc(pathOf(page.url))+'</span>'+warnSlug(page,slugify(S.club)):'<span class="tag">No custom page yet. Saving creates one.</span>')+'</span><span class="sp"></span><span id="c-d" class="tag warn" style="'+(S.dirty[key]?'':'display:none')+'">Unsaved</span><button class="btn pri" id="c-save" '+(S.dirty[key]?'':'disabled')+'>Save club page</button></div>';
-  h+='<div class="sec">Facts and links</div><div class="card"><div class="row">';
-  FACTS.forEach(function(f){var v=d.facts[f[0].toLowerCase()]||'';h+=f[1]==='img'?imgField(f[0],v,'data-f="'+esc(f[0].toLowerCase())+'" data-name="photo"','w2'):'<label class="f">'+f[0]+'<input data-v data-f="'+esc(f[0].toLowerCase())+'" value="'+esc(v)+'"></label>'});
+  var SOC=['website','facebook','instagram','tiktok','x','youtube'],PH=['hero photo','hero photo 2','hero photo 3','photo credit','about photo','about caption'];
+  function fact(f){var v=d.facts[f[0].toLowerCase()]||'';return f[1]==='img'?imgField(f[0],v,'data-f="'+esc(f[0].toLowerCase())+'" data-name="photo"','w2'):'<label class="f">'+f[0]+'<input data-v data-f="'+esc(f[0].toLowerCase())+'" value="'+esc(v)+'"></label>'}
+  if(d._built)h+='<p class="card" style="border-color:var(--gold)">Showing the built-in details of this club. Edit anything, then press <b>Save club page</b>.</p>';
+  h+='<div class="card"><b>Club logo and colours</b> are set in <a href="#" id="go-teams">Teams</a>. '+badge(S.club)+'</div>';
+  h+='<div class="sec">Basics</div><div class="card"><div class="row">'+FACTS.filter(function(f){return SOC.indexOf(f[0].toLowerCase())<0&&PH.indexOf(f[0].toLowerCase())<0}).map(fact).join('')+'</div></div>';
+  h+='<div class="sec">Social media and website</div><div class="card"><div class="row">'+FACTS.filter(function(f){return SOC.indexOf(f[0].toLowerCase())>=0}).map(fact).join('')+'</div></div>';
+  h+='<div class="sec">Photos</div><div class="card"><div class="row">'+FACTS.filter(function(f){return PH.indexOf(f[0].toLowerCase())>=0}).map(fact).join('');
   h+='</div></div><div class="sec">Colours (up to 3)</div><div id="c-cols"></div><div class="sec">Story</div><div class="card"><label class="f">Heading<input data-v data-s="heading" value="'+esc(d.heading)+'"></label><label class="f" style="margin-top:8px">Paragraphs (one per line, no | sign)<textarea data-s="story" style="min-height:140px">'+esc(d.story.join('\n'))+'</textarea></label></div>';
   h+='<div class="sec">Milestones (one per line)</div><div class="card"><label class="f"><textarea data-s="miles" style="min-height:110px">'+esc(d.miles.join('\n'))+'</textarea></label></div>';
   h+='<div class="sec">Seasons</div><div id="c-seasons"></div><div class="sec">Staff / people</div><div id="c-people"></div><div class="sec">Squad</div><div id="c-squad"></div><div class="sec">Gallery</div><div id="c-gallery"></div>';
   $('#main').innerHTML=h;
+  var gt=$('#go-teams');if(gt)gt.onclick=function(e){e.preventDefault();S.tab='Teams';render()};
   $('#c-sel').onchange=function(){if(S.dirty[key]&&!confirm('Unsaved changes in this club will stay in memory but are not saved. Switch?')){this.value=S.club;return}S.club=this.value;viewClub()};
   function mark(){S.dirty[key]=true;$('#c-d').style.display='';$('#c-save').disabled=false;nav()}
   var subs=[
