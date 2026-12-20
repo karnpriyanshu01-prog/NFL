@@ -60,7 +60,7 @@ table.t th{background:#faf8f3;font-size:12px;text-transform:uppercase;letter-spa
 code{background:#eee;padding:1px 4px;border-radius:3px}
 .mono{font:12px/1.4 ui-monospace,Menlo,monospace}
 #ed{min-height:340px;border:1px solid var(--line);border-radius:0 0 6px 6px;padding:14px;background:#fff;line-height:1.7;font-size:16px;outline:none}
-#ed img{max-width:100%;height:auto}#ed h2{font-size:22px}#ed h3{font-size:18px}#ed blockquote{border-left:4px solid var(--red);margin:12px 0;padding-left:12px}
+#ed img,#ed iframe{max-width:100%;height:auto}#ed iframe{aspect-ratio:16/9;width:100%}#ed{overflow:hidden}.tb{position:relative;z-index:2}#ed h2{font-size:22px}#ed h3{font-size:18px}#ed blockquote{border-left:4px solid var(--red);margin:12px 0;padding-left:12px}
 #ed-src{width:100%;min-height:340px;font:12px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:0 0 6px 6px;padding:10px}
 .tb{display:flex;flex-wrap:wrap;gap:4px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:6px;background:#faf8f3}
 .tb .btn{padding:4px 9px;font-size:13px}
@@ -106,7 +106,7 @@ details.more .row{margin-top:8px}
 </head>
 <body>
 <header class="top">
-  <b>NFL ADMIN</b><span id="status">Not signed in</span><span class="sp"></span>
+  <b>NFL ADMIN</b><small style="opacity:.6">v3</small><span id="status">Not signed in</span><span class="sp"></span>
   <button class="btn ghost" id="b-reload" style="display:none">Reload from Blogger</button>
   <button class="btn ghost" id="b-login">Sign in with Google</button>
 </header>
@@ -128,6 +128,8 @@ var SCOPE='https://www.googleapis.com/auth/blogger';
 /* ---------- settings (stored in this browser only; token never stored) ---------- */
 var cfg={clientId:'',blogUrl:'',cloud:'',preset:''};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('nfk-admin-cfg')||'{}'))}catch(e){}
+try{var hm=location.hash.match(/^#cfg=(.+)$/);if(hm){Object.assign(cfg,JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hm[1]))))));localStorage.setItem('nfk-admin-cfg',JSON.stringify(cfg));history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
+if(!cfg.blogUrl)cfg.blogUrl='https://nepalfootballeague.blogspot.com';
 function saveCfg(){try{localStorage.setItem('nfk-admin-cfg',JSON.stringify(cfg))}catch(e){}}
 var S={token:null,blogId:null,tab:'dash',pages:{},data:{},dirty:{},loaded:false,club:null,media:[]};
 try{S.media=JSON.parse(localStorage.getItem('nfk-admin-media')||'[]')}catch(e){}
@@ -226,13 +228,14 @@ function loadGIS(cb){
 }
 function login(){
   if(!cfg.clientId||!cfg.blogUrl){S.tab='settings';render();toast('First fill Client ID and Blog address in Settings.',true);return}
-  loadGIS(function(){
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){toast('Google sign-in is still loading. Wait 2 seconds and tap again.',true);loadGIS(function(){});return}
+  (function(){
     tokClient=google.accounts.oauth2.initTokenClient({client_id:cfg.clientId,scope:SCOPE,callback:function(r){
       if(r&&r.access_token){S.token=r.access_token;setStatus();boot()}
       else toast('Sign in failed'+(r&&r.error?': '+r.error:''),true);
     },error_callback:function(e){toast('Sign in problem: '+(e&&e.type||'unknown'),true)}});
     tokClient.requestAccessToken({prompt:''});
-  });
+  })();
 }
 function logout(){
   if(anyDirty()&&!confirm('You have unsaved changes. Sign out anyway?'))return;
@@ -355,8 +358,8 @@ function render(){
   if(LISTS[t])return viewList(t);
 }
 function viewLogin(){
-  $('#main').innerHTML='<div class="card login"><h2>NFK Admin</h2><p class="hint">Sign in with the Google account that owns your Blogger blog. Articles are written in Blogger as usual. This panel edits the league data pages (teams, fixtures, results, clubs, partners…).</p>'+
-  (cfg.clientId&&cfg.blogUrl?'<button class="btn pri" id="go">Sign in with Google</button>':'<p><span class="tag warn">Setup needed</span> Open <b>Settings</b> and add your Google Client ID and blog address.</p>')+'</div>';
+  $('#main').innerHTML='<div class="card login"><h2>NFL Admin</h2><p class="hint">Sign in with the Google account that owns your Blogger blog. Articles are written in Blogger as usual. This panel edits the league data pages (teams, fixtures, results, clubs, partners…).</p>'+
+  (cfg.clientId&&cfg.blogUrl?'<button class="btn pri" id="go">Sign in with Google</button><p class="hint" style="margin-top:12px">On a phone, open this page in Chrome or Safari. Google blocks sign-in inside WhatsApp, Facebook and other in-app browsers.</p>':'<p><span class="tag warn">Setup needed</span> Open <b>Settings</b> and add your Google Client ID and blog address.</p>')+'</div>';
   var g=$('#go');if(g)g.onclick=login;
 }
 function viewSettings(){
@@ -367,6 +370,9 @@ function viewSettings(){
   '<label class="f w2">Cloudinary unsigned upload preset<input id="s-pre" value="'+esc(cfg.preset)+'"></label></div>'+
   '<div class="tools"><button class="btn pri" id="s-save">Save settings</button></div></div>'+
   '<p class="hint">This page must be opened from an <code>http(s)://</code> address that is listed as an Authorized JavaScript origin in your Google Cloud OAuth client. Opening it as a file will not work. See the admin guide.</p>';
+  var link=location.href.split('#')[0]+'#cfg='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))));
+  $('#main').insertAdjacentHTML('beforeend','<div class="card"><b>Use on your phone</b><p class="hint" style="margin:6px 0">Settings are saved per browser, so a phone starts empty. Copy this link, send it to yourself (not to anyone else), and open it on the phone in Chrome. It fills the settings for you. It contains your Client ID and Cloudinary names, never a password.</p><label class="f"><input id="s-link" readonly value="'+esc(link)+'"></label><div class="tools"><button class="btn" id="s-copy">Copy link</button></div></div>');
+  $('#s-copy').onclick=function(){var i=$('#s-link');i.select();try{document.execCommand('copy');toast('Link copied')}catch(e){toast('Select and copy the link manually',true)}};
   $('#s-save').onclick=function(){cfg.clientId=$('#s-cid').value.trim();cfg.blogUrl=$('#s-blog').value.trim().replace(/\/+$/,'');cfg.cloud=$('#s-cloud').value.trim();cfg.preset=$('#s-pre').value.trim();saveCfg();toast('Settings saved');S.tab='dash';render();};
 }
 var REQ=['Teams','Fixtures','Results','Standings','Partners','Hero','Authors','Cities'];
@@ -725,8 +731,13 @@ function viewPost(){
   '<label class="f" style="margin-top:8px">Intro (shown under the headline, also used for the post card)<textarea data-p="intro" style="min-height:60px">'+esc(p.intro)+'</textarea></label></div>'+
   '<div class="card"><div class="row">'+imgField('Cover image (top photo)',p.cover,'data-p="cover" data-name="cover"','w2')+'<label class="f">Photo credit<input data-v data-p="credit" value="'+esc(p.credit)+'"></label><label class="f w3">Cover alt text (describe the photo)<input data-v data-p="coverAlt" value="'+esc(p.coverAlt)+'"></label></div></div>'+
   '<div class="tb" id="tb">'+
-   [['bold','B'],['italic','I'],['h2','H2'],['h3','H3'],['p','¶'],['quote','❝'],['ul','• List'],['ol','1. List'],['link','Link'],['unlink','Unlink'],['img','Image'],['hr','—'],['clear','Clear'],['undo','↶'],['redo','↷']].map(function(b){return '<button type="button" class="btn" data-cmd="'+b[0]+'">'+b[1]+'</button>'}).join('')+
-   '<span style="flex:1"></span><button type="button" class="btn" id="tb-html">HTML</button></div>'+
+   '<button type="button" class="btn" data-cmd="undo" title="Undo">↶</button><button type="button" class="btn" data-cmd="redo" title="Redo">↷</button>'+
+   '<select id="tb-fmt" class="btn" title="Format"><option value="p">Normal</option><option value="h2">Heading</option><option value="h3">Sub heading</option><option value="h4">Minor heading</option></select>'+
+   [['bold','<b>B</b>'],['italic','<i>I</i>'],['u','<u>U</u>'],['s','<s>S</s>']].map(function(b){return '<button type="button" class="btn" data-cmd="'+b[0]+'">'+b[1]+'</button>'}).join('')+
+   '<label class="btn" title="Text colour" style="display:inline-flex;gap:4px;align-items:center">A<input type="color" id="tb-fore" value="#C8102E" style="width:22px;height:22px;padding:0;border:0"></label>'+
+   '<label class="btn" title="Highlight" style="display:inline-flex;gap:4px;align-items:center">▮<input type="color" id="tb-back" value="#F2B441" style="width:22px;height:22px;padding:0;border:0"></label>'+
+   [['l','⇤'],['c','↔'],['r','⇥'],['ul','• List'],['ol','1. List'],['quote','❝'],['link','Link'],['unlink','Unlink'],['img','Image'],['video','Video'],['more','Jump break'],['hr','—'],['clear','Clear']].map(function(b){return '<button type="button" class="btn" data-cmd="'+b[0]+'">'+b[1]+'</button>'}).join('')+
+   '<span style="flex:1"></span><button type="button" class="btn" id="tb-prev">Preview</button><button type="button" class="btn" id="tb-html">HTML</button></div>'+
   '<div id="ed" contenteditable="true" spellcheck="true"></div><textarea id="ed-src" style="display:none"></textarea>'+
   '<p class="hint" style="margin-top:6px">Tip: a heading "Quick facts" followed by a list of "Label: value" lines, and a heading "FAQs", get special styling on the site.</p>'+
   '</div><div>'+
@@ -767,13 +778,25 @@ function viewPost(){
     mark();stats()};
   main.onclick=function(e){var c=e.target.closest('.chip');if(c){p.labels.splice(+c.getAttribute('data-x'),1);mark();chips();stats()}};
   ed.addEventListener('paste',function(e){var h=e.clipboardData&&e.clipboardData.getData('text/html');if(h){e.preventDefault();document.execCommand('insertHTML',false,cleanHtml(h).replace(/\sstyle="[^"]*"/g,'').replace(/\sclass="[^"]*"/g,''))}});
+  var saved=null;
+  function saveSel(){var sel=window.getSelection();if(sel.rangeCount&&ed.contains(sel.anchorNode))saved=sel.getRangeAt(0).cloneRange()}
+  function restoreSel(){ed.focus();if(saved){var sel=window.getSelection();sel.removeAllRanges();sel.addRange(saved)}}
+  document.addEventListener('selectionchange',function(){if(document.activeElement===ed)saveSel()});
   $('#tb').addEventListener('mousedown',function(e){if(e.target.closest('button'))e.preventDefault()});
+  $('#tb-fmt').onchange=function(){if(htmlMode)return;restoreSel();document.execCommand('formatBlock',false,'<'+this.value+'>');p.html=ed.innerHTML;mark();stats()};
+  $('#tb-fore').onchange=function(){if(htmlMode)return;restoreSel();document.execCommand('foreColor',false,this.value);p.html=ed.innerHTML;mark();stats()};
+  $('#tb-back').onchange=function(){if(htmlMode)return;restoreSel();document.execCommand('hiliteColor',false,this.value);p.html=ed.innerHTML;mark();stats()};
+  $('#tb-prev').onclick=function(){var hh=htmlMode?cleanHtml(src.value):cleanHtml(ed.innerHTML);modal('<h3>Preview</h3><div style="max-width:680px;margin:auto;font-size:17px;line-height:1.7">'+(p.cover?'<img src="'+esc(p.cover)+'" style="width:100%;border-radius:6px" alt="">':'')+'<h1 style="font-size:28px;line-height:1.2">'+esc(p.title)+'</h1>'+(p.intro?'<p style="font-size:19px;color:#555">'+esc(p.intro)+'</p>':'')+hh.replace(/<!--more-->/g,'<hr style="border:0;border-top:2px dashed #bbb">')+'</div><p><button class="btn" id="m-x">Close</button></p>');$('#m-x').onclick=closeModal};
   $('#tb').addEventListener('click',function(e){
     var b=e.target.closest('[data-cmd]');if(!b)return;var c=b.getAttribute('data-cmd');
-    if(htmlMode&&c!=='x')return;
-    ed.focus();
+    if(htmlMode)return;
+    restoreSel();
     var x=document.execCommand.bind(document);
     if(c==='bold'||c==='italic')x(c);
+    else if(c==='u')x('underline');else if(c==='s')x('strikeThrough');
+    else if(c==='l')x('justifyLeft');else if(c==='c')x('justifyCenter');else if(c==='r')x('justifyRight');
+    else if(c==='more')x('insertHTML',false,'<!--more--><p></p>');
+    else if(c==='video'){var vu=prompt('YouTube address (https://www.youtube.com/watch?v=… or https://youtu.be/…)');var vm=vu&&vu.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);if(vm)x('insertHTML',false,'<p><iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/'+vm[1]+'" frameborder="0" allowfullscreen></iframe></p>');else if(vu)toast('That does not look like a YouTube link.',true)}
     else if(c==='h2'||c==='h3'||c==='p')x('formatBlock',false,'<'+c+'>');
     else if(c==='quote')x('formatBlock',false,'<blockquote>');
     else if(c==='ul')x('insertUnorderedList');else if(c==='ol')x('insertOrderedList');
@@ -819,6 +842,9 @@ $('#b-login').onclick=function(){S.token?logout():login()};
 $('#b-reload').onclick=function(){if(anyDirty()&&!confirm('Unsaved changes will be lost. Reload from Blogger?'))return;S.loaded=false;boot()};
 window.NFKADMIN={S:S,parsePostHtml:parsePostHtml,buildPostHtml:buildPostHtml,parseList:parseList,serList:serList,parseClub:parseClub,serClub:serClub,LISTS:LISTS,htmlToLines:htmlToLines,linesToHtml:linesToHtml};
 setStatus();render();
+window.addEventListener('error',function(e){toast('Problem: '+(e.message||'unknown error'),true)});
+window.addEventListener('unhandledrejection',function(e){toast('Problem: '+((e.reason&&e.reason.message)||e.reason||'request failed'),true)});
+loadGIS(function(){});
 })();
 </script>
 </body>
