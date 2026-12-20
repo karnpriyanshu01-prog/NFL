@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NFL Admin</title>
+<style>
+:root{--navy:#0E1726;--navy2:#16233a;--red:#C8102E;--gold:#F2B441;--cream:#F4F1EA;--line:#E2DDD2;--ink:#17202e;--mut:#6b7482;--ok:#17803d;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--cream);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;position:sticky;top:0;z-index:20;flex-wrap:wrap}
+header.top b{font-size:16px;letter-spacing:.04em}
+header.top .sp{flex:1}
+#status{font-size:12px;opacity:.8}
+.btn{border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.pri:disabled{opacity:.45;cursor:default}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn.ghost{background:transparent;color:#fff;border-color:#ffffff55}
+.layout{display:flex;min-height:calc(100vh - 52px)}
+nav.side{width:190px;background:var(--navy2);padding:10px 0;flex:none}
+nav.side a{display:flex;justify-content:space-between;color:#cfd6e3;padding:9px 16px;cursor:pointer;text-decoration:none}
+nav.side a.on{background:var(--red);color:#fff}
+nav.side a i{font-style:normal;color:var(--gold);font-size:12px}
+nav.side h6{margin:12px 16px 4px;color:#8793a8;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+main{flex:1;padding:18px;min-width:0;max-width:1200px}
+h2{margin:0 0 4px;font-size:22px}
+p.hint{margin:0 0 14px;color:var(--mut)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.bar .sp{flex:1}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 10px}
+.row .w2{grid-column:span 2}.row .w3{grid-column:1/-1}
+label.f{display:block;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:2px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:#fff;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}
+label.f textarea{min-height:70px;resize:vertical}
+.tools{display:flex;gap:4px;margin-top:8px;border-top:1px dashed var(--line);padding-top:8px;align-items:center}
+.tools .n{font-size:12px;color:var(--mut);margin-right:auto}
+.img{display:flex;gap:6px;align-items:center}
+.img input{flex:1;min-width:0}
+.img img{width:34px;height:34px;object-fit:contain;border:1px solid var(--line);border-radius:4px;background:#f1f1f1}
+.img .btn{padding:5px 8px;font-size:12px;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#eee}
+.tag.ok{background:#dff3e6;color:var(--ok)}.tag.bad{background:#fde3e1;color:var(--bad)}.tag.warn{background:#fdf0d2;color:#8a5a00}
+table.t{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+table.t th,table.t td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.t th{background:#faf8f3;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:50;max-width:90vw}
+#toast.bad{background:var(--bad)}
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal.on{display:flex}
+.modal>div{background:#fff;border-radius:10px;padding:16px;width:min(680px,100%);max-height:90vh;overflow:auto}
+.modal textarea{width:100%;min-height:200px;font:12px/1.4 ui-monospace,Menlo,monospace}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.lib img{width:100%;height:90px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:pointer}
+.sec{font-size:13px;font-weight:700;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--red)}
+.login{max-width:560px;margin:40px auto}
+code{background:#eee;padding:1px 4px;border-radius:3px}
+.mono{font:12px/1.4 ui-monospace,Menlo,monospace}
+#ed{min-height:340px;border:1px solid var(--line);border-radius:0 0 6px 6px;padding:14px;background:#fff;line-height:1.7;font-size:16px;outline:none}
+#ed img{max-width:100%;height:auto}#ed h2{font-size:22px}#ed h3{font-size:18px}#ed blockquote{border-left:4px solid var(--red);margin:12px 0;padding-left:12px}
+#ed-src{width:100%;min-height:340px;font:12px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:0 0 6px 6px;padding:10px}
+.tb{display:flex;flex-wrap:wrap;gap:4px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:6px;background:#faf8f3}
+.tb .btn{padding:4px 9px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;align-items:center}
+.chip{background:var(--navy);color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;cursor:pointer}
+.chips input{border:1px solid var(--line);border-radius:5px;padding:5px 8px;min-width:140px}
+.serp{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fff;max-width:640px}
+.serp .u{color:#1a6b3a;font-size:12px;word-break:break-all}.serp .t{color:#1a0dab;font-size:19px;line-height:1.3;margin:2px 0}.serp .d{color:#4d5156;font-size:14px}
+.cnt{float:right;font-size:11px;color:var(--mut)}.cnt.bad{color:var(--bad)}.cnt.ok{color:var(--ok)}
+.chk{list-style:none;padding:0;margin:0}.chk li{padding:3px 0}.chk li:before{content:'○ ';color:var(--mut)}.chk li.ok:before{content:'● ';color:var(--ok)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+@media(max-width:980px){.two{display:block}}
+@media(max-width:760px){.layout{display:block}nav.side{width:auto;display:flex;overflow-x:auto;padding:0}nav.side h6{display:none}nav.side a{white-space:nowrap;padding:10px 12px}.row .w2{grid-column:auto}main{padding:12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <b>NFL ADMIN</b><span id="status">Not signed in</span><span class="sp"></span>
+  <button class="btn ghost" id="b-reload" style="display:none">Reload from Blogger</button>
+  <button class="btn ghost" id="b-login">Sign in with Google</button>
+</header>
+<div class="layout">
+  <nav class="side" id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+<div class="modal" id="modal"><div id="modal-in"></div></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var API='https://blogger.googleapis.com/v3';
+var SCOPE='https://www.googleapis.com/auth/blogger';
+
+/* ---------- settings (stored in this browser only; token never stored) ---------- */
+var cfg={clientId:'',blogUrl:'',cloud:'',preset:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('nfk-admin-cfg')||'{}'))}catch(e){}
+function saveCfg(){try{localStorage.setItem('nfk-admin-cfg',JSON.stringify(cfg))}catch(e){}}
+var S={token:null,blogId:null,tab:'dash',pages:{},data:{},dirty:{},loaded:false,club:null,media:[]};
+try{S.media=JSON.parse(localStorage.getItem('nfk-admin-media')||'[]')}catch(e){}
+
+/* ---------- page definitions ---------- */
+var COMP='Nepal Football League';
+var LISTS={
+ Teams:{label:'Teams',hint:'Every club: name, city, logo, photo, colours. Club names here are used everywhere else.',key:'name',
+  cols:[['name','Club name'],['loc','Location'],['short','Short line',2],['logo','Logo','img'],['web','Website'],['photo','Photo','img'],['hl','Highlight'],['col','Colours (#a/#b/#c)'],['credit','Photo credit']],title:function(r){return r[0]||'New club'}},
+ Fixtures:{label:'Fixtures',hint:'Upcoming matches. Date is YYYY-MM-DD, time is 24h Nepal time.',
+  cols:[['date','Date','date'],['time','Time','time'],['comp','Competition'],['mw','Matchweek'],['home','Home','team'],['away','Away','team'],['venue','Venue']],
+  def:function(){return ['','',COMP,'','','','']},title:function(r){return (r[4]||'?')+' v '+(r[5]||'?')},sort:0},
+ Results:{label:'Results',hint:'Finished matches. Leave scores out and the row will not show. FT must be present.',
+  cols:[['date','Date','date'],['comp','Competition'],['mw','Matchweek'],['home','Home','team'],['hs','Home score','num'],['as','Away score','num'],['away','Away','team'],['ft','Status'],['sum','Summary',2],['url','Report link']],
+  def:function(){return ['',COMP,'','','','','','FT','','']},title:function(r){return (r[3]||'?')+' '+(r[4]||'-')+' : '+(r[5]||'-')+' '+(r[6]||'?')},sort:0},
+ Partners:{label:'Partners',hint:'League partners shown above the footer. Logo can be a web address.',
+  cols:[['name','Name'],['role','Role'],['logo','Logo','img'],['web','Website']],title:function(r){return r[0]||'New partner'}},
+ Authors:{label:'Authors',hint:'Writers shown on articles.',
+  cols:[['name','Name'],['role','Role'],['bio','Short bio',2],['photo','Photo','img'],['fb','Facebook'],['ig','Instagram'],['x','X']],title:function(r){return r[0]||'New author'}},
+ Cities:{label:'Cities',hint:'Host cities and grounds.',cols:[['city','City'],['prov','Province'],['ground','Ground']],title:function(r){return r[0]||'New city'}},
+ Hero:{label:'Hero',hint:'Homepage hero photo. Only use photos you have rights to.',cols:[['photo','Photo','img'],['credit','Credit']],title:function(){return 'Hero photo'}}
+};
+var FACTS=[['Founded'],['Home ground'],['Nickname'],['Tagline'],['Owner'],['Owner note'],['Head coach'],['Captain'],['Board'],['Colour names'],['Website'],['Facebook'],['Instagram'],['TikTok'],['X'],['YouTube'],['Hero photo','img'],['Hero photo 2','img'],['Hero photo 3','img'],['Photo credit'],['About photo','img'],['About caption']];
+
+/* ---------- parse / serialize ---------- */
+function htmlToLines(html){
+  var h=String(html||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li|h[1-6]|tr)>/gi,'\n').replace(/<[^>]+>/g,'');
+  var t=document.createElement('textarea');t.innerHTML=h;
+  return t.value.split('\n').map(function(x){return x.replace(/\u00a0/g,' ').trim()}).filter(Boolean);
+}
+function linesToHtml(lines){return lines.map(function(l){return '<p>'+esc(l)+'</p>'}).join('\n')}
+function clean(v){return String(v==null?'':v).replace(/[\r\n]+/g,' ').replace(/\|/g,'/').trim()}
+function rowLine(r){var a=r.map(clean);while(a.length&&!a[a.length-1])a.pop();return a.join(' | ')}
+function parseList(def,lines){
+  var pre=[],rows=[];
+  lines.forEach(function(l){
+    if(l.charAt(0)==='#'||l.indexOf('|')<0){pre.push(l);return}
+    var f=l.split('|').map(function(x){return x.trim()});
+    while(f.length<def.cols.length)f.push('');
+    rows.push(f);
+  });
+  return {pre:pre,rows:rows};
+}
+function serList(def,d){
+  var out=d.pre.slice();
+  d.rows.forEach(function(r){var s=rowLine(r);if(s)out.push(s)});
+  return out;
+}
+function parseClub(lines){
+  var d={facts:{},unk:[],colours:[],heading:'',story:[],miles:[],seasons:[],people:[],squad:[],gallery:[],extra:[]},sec='';
+  lines.forEach(function(l){
+    var m=l.match(/^==\s*([^=]+?)\s*=*\s*$/);
+    if(m){sec=m[1].toLowerCase();return}
+    if(l.charAt(0)==='#')return;
+    var f=l.split('|').map(function(x){return x.trim()});
+    if(!sec){if(f.length>1&&f[0])d.facts[f[0].toLowerCase()]=f[1];return}
+    if(sec==='story'){if(/^heading$/i.test(f[0])&&f.length>1)d.heading=f[1];else if(f.length===1)d.story.push(l)}
+    else if(sec==='milestones')d.miles.push(l);
+    else if(sec==='seasons'){if(f.length>1)d.seasons.push([f[0],f.slice(1).join(' / ')])}
+    else if(sec==='squad'){if(f[0]){while(f.length<4)f.push('');d.squad.push(f)}}
+    else if(sec==='people'){if(f.length>1){while(f.length<3)f.push('');d.people.push(f)}}
+    else if(sec==='gallery'){if(f[0]){while(f.length<3)f.push('');d.gallery.push(f)}}
+    else if(sec==='colours'||sec==='colors'){if(f.length>1)d.colours.push([f[0],f[1]])}
+  });
+  return d;
+}
+function serClub(d){
+  var o=[];
+  FACTS.forEach(function(k){var v=clean(d.facts[k[0].toLowerCase()]);if(v)o.push(k[0]+' | '+v)});
+  var cl=d.colours.filter(function(c){return clean(c[1])});
+  if(cl.length){o.push('','== Colours');cl.forEach(function(c){o.push(rowLine([c[0],c[1]]))})}
+  if(clean(d.heading)||d.story.length){o.push('','== Story');if(clean(d.heading))o.push('Heading | '+clean(d.heading));d.story.forEach(function(p){p=clean(p);if(p)o.push(p)})}
+  var mi=d.miles.map(clean).filter(Boolean);if(mi.length){o.push('','== Milestones');mi.forEach(function(x){o.push(x)})}
+  var se=d.seasons.filter(function(r){return clean(r[0])});if(se.length){o.push('','== Seasons');se.forEach(function(r){o.push(rowLine(r))})}
+  var pe=d.people.filter(function(r){return clean(r[0])});if(pe.length){o.push('','== People');pe.forEach(function(r){o.push(rowLine(r))})}
+  var sq=d.squad.filter(function(r){return clean(r[0])});if(sq.length){o.push('','== Squad');sq.forEach(function(r){o.push(rowLine(r))})}
+  var ga=d.gallery.filter(function(r){return clean(r[0])});if(ga.length){o.push('','== Gallery');ga.forEach(function(r){o.push(rowLine(r))})}
+  return o.filter(function(l,i){return l!==''||(i>0)}).filter(function(l){return l!==''});
+}
+function slugify(n){return String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}
+
+/* ---------- UI helpers ---------- */
+function toast(m,bad){var t=$('#toast');t.textContent=m;t.className=bad?'bad':'';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},bad?7000:2800)}
+function setStatus(){$('#status').textContent=S.token?('Signed in · '+(S.blogName||S.blogId||'')):'Not signed in';$('#b-login').textContent=S.token?'Sign out':'Sign in with Google';$('#b-reload').style.display=S.token?'':'none'}
+function anyDirty(){return Object.keys(S.dirty).some(function(k){return S.dirty[k]})}
+window.addEventListener('beforeunload',function(e){if(anyDirty()){e.preventDefault();e.returnValue=''}});
+function modal(html){$('#modal-in').innerHTML=html;$('#modal').classList.add('on')}
+function closeModal(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',function(e){if(e.target===this)closeModal()});
+
+/* ---------- Google + Blogger ---------- */
+var tokClient=null;
+function loadGIS(cb){
+  if(window.google&&google.accounts&&google.accounts.oauth2)return cb();
+  var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=cb;s.onerror=function(){toast('Could not load Google sign-in script. Check internet / ad blocker.',true)};document.head.appendChild(s);
+}
+function login(){
+  if(!cfg.clientId||!cfg.blogUrl){S.tab='settings';render();toast('First fill Client ID and Blog address in Settings.',true);return}
+  loadGIS(function(){
+    tokClient=google.accounts.oauth2.initTokenClient({client_id:cfg.clientId,scope:SCOPE,callback:function(r){
+      if(r&&r.access_token){S.token=r.access_token;setStatus();boot()}
+      else toast('Sign in failed'+(r&&r.error?': '+r.error:''),true);
+    },error_callback:function(e){toast('Sign in problem: '+(e&&e.type||'unknown'),true)}});
+    tokClient.requestAccessToken({prompt:''});
+  });
+}
+function logout(){
+  if(anyDirty()&&!confirm('You have unsaved changes. Sign out anyway?'))return;
+  try{if(window.google&&S.token)google.accounts.oauth2.revoke(S.token,function(){})}catch(e){}
+  S.token=null;S.loaded=false;S.pages={};S.data={};S.dirty={};setStatus();render();
+}
+function api(path,opt){
+  opt=opt||{};
+  return fetch(API+path,{method:opt.method||'GET',headers:Object.assign({'Authorization':'Bearer '+S.token},opt.body?{'Content-Type':'application/json'}:{}),body:opt.body?JSON.stringify(opt.body):undefined})
+  .then(function(r){return r.text().then(function(t){var j={};try{j=JSON.parse(t)}catch(e){}
+    if(!r.ok){var m=(j.error&&j.error.message)||('HTTP '+r.status);if(r.status===401){S.token=null;setStatus();m='Session expired. Sign in again.'}throw new Error(m)}
+    return j})});
+}
+function boot(){
+  $('#main').innerHTML='<p class="hint">Loading your blog…</p>';
+  api('/blogs/byurl?url='+encodeURIComponent(cfg.blogUrl)).then(function(b){
+    S.blogId=b.id;S.blogName=b.name;setStatus();return loadPages();
+  }).then(function(){S.loaded=true;render()}).catch(function(e){toast(e.message,true);S.tab='settings';render()});
+}
+function loadPages(){
+  S.pages={};S.data={};S.dirty={};
+  var all=[];
+  function go(tok){
+    return api('/blogs/'+S.blogId+'/pages?fetchBodies=true&status=live&status=draft&maxResults=100'+(tok?'&pageToken='+encodeURIComponent(tok):'')).then(function(r){
+      all=all.concat(r.items||[]);if(r.nextPageToken)return go(r.nextPageToken);
+    });
+  }
+  return go().then(function(){
+    all.forEach(function(p){S.pages[p.title.toLowerCase()]={id:p.id,title:p.title,url:p.url||'',status:p.status,lines:htmlToLines(p.content)}});
+    Object.keys(LISTS).forEach(function(k){var p=S.pages[k.toLowerCase()];S.data[k]=parseList(LISTS[k],p?p.lines:[])});
+    S.data.Standings={lines:(S.pages.standings?S.pages.standings.lines:[]).slice()};
+  });
+}
+function savePage(title,lines){
+  var ex=S.pages[title.toLowerCase()],content=linesToHtml(lines);
+  var req=ex?api('/blogs/'+S.blogId+'/pages/'+ex.id,{method:'PATCH',body:{content:content}}):api('/blogs/'+S.blogId+'/pages',{method:'POST',body:{title:title,content:content}});
+  return req.then(function(p){
+    S.pages[title.toLowerCase()]={id:p.id,title:title,url:p.url||(ex&&ex.url)||'',status:p.status,lines:lines.slice()};
+    return p;
+  });
+}
+function saveKey(k){
+  var lines;
+  if(k==='Standings')lines=S.data.Standings.lines;
+  else lines=serList(LISTS[k],S.data[k]);
+  return savePage(k,lines).then(function(p){S.dirty[k]=false;toast(k+' saved to Blogger');render();return p}).catch(function(e){toast('Save failed: '+e.message,true)});
+}
+
+/* ---------- images ---------- */
+function cloudUrl(u,w){return u.replace('/upload/','/upload/f_auto,q_auto,w_'+w+'/')}
+function upload(file,w){
+  if(!cfg.cloud||!cfg.preset)return Promise.reject(new Error('Add Cloudinary name and preset in Settings first.'));
+  var fd=new FormData();fd.append('file',file);fd.append('upload_preset',cfg.preset);
+  return fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(cfg.cloud)+'/image/upload',{method:'POST',body:fd}).then(function(r){return r.json().then(function(j){
+    if(!r.ok||!j.secure_url)throw new Error((j.error&&j.error.message)||'Upload failed');
+    var u=cloudUrl(j.secure_url,w||1600);S.media.unshift({url:u,name:file.name});S.media=S.media.slice(0,60);
+    try{localStorage.setItem('nfk-admin-media',JSON.stringify(S.media))}catch(e){}
+    return u})});
+}
+function imgField(label,val,attrs,cls){
+  return '<label class="f '+(cls||'')+'">'+esc(label)+'<span class="img"><input data-v '+attrs+' value="'+esc(val)+'" placeholder="https://…">'+
+  (/^https?:|^data:/.test(val)?'<img src="'+esc(val)+'" alt="">':'')+
+  '<button type="button" class="btn" data-up>Upload</button><button type="button" class="btn" data-lib>Library</button></span></label>';
+}
+/* delegated image actions: find the input beside the button */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-up],[data-lib]');if(!b)return;
+  var inp=b.parentNode.querySelector('input[data-v]');
+  if(b.hasAttribute('data-up')){
+    var fi=document.createElement('input');fi.type='file';fi.accept='image/*';
+    fi.onchange=function(){if(!fi.files[0])return;b.textContent='…';
+      var logo=/logo/i.test(inp.getAttribute('data-name')||'');
+      upload(fi.files[0],logo?400:1600).then(function(u){inp.value=u;inp.dispatchEvent(new Event('input',{bubbles:true}));toast('Uploaded');}).catch(function(er){toast(er.message,true)}).then(function(){b.textContent='Upload'});};
+    fi.click();
+  }else{
+    if(!S.media.length){toast('Library is empty. Upload an image first.',true);return}
+    modal('<h3>Pick from library</h3><div class="lib">'+S.media.map(function(m,i){return '<img data-pick="'+i+'" src="'+esc(m.url)+'" title="'+esc(m.name)+'">'}).join('')+'</div><p><button class="btn" id="m-x">Close</button></p>');
+    $('#m-x').onclick=closeModal;
+    $('#modal-in').onclick=function(ev){var im=ev.target.closest('[data-pick]');if(!im)return;inp.value=S.media[+im.getAttribute('data-pick')].url;inp.dispatchEvent(new Event('input',{bubbles:true}));closeModal()};
+  }
+});
+
+/* ---------- render ---------- */
+function teamNames(){return (S.data.Teams?S.data.Teams.rows:[]).map(function(r){return r[0]}).filter(Boolean)}
+function nav(){
+  var g0=[['posts','All posts'],['post','Write post']],g1=[['Fixtures'],['Results'],['standings','Standings']],g2=[['Teams'],['club','Club pages'],['Partners'],['Authors'],['Cities'],['Hero']];
+  var h='<a data-t="dash" class="'+(S.tab==='dash'?'on':'')+'">Dashboard</a><h6>Blog</h6>';
+  function link(id,lab){var k=id==='standings'?'Standings':id;return '<a data-t="'+id+'" class="'+(S.tab===id?'on':'')+'">'+lab+(S.dirty[k]?'<i>●</i>':'')+'</a>'}
+  g0.forEach(function(x){h+=link(x[0],x[1])});h+='<h6>Matches</h6>';
+  g1.forEach(function(x){h+=link(x[0],x[1]||LISTS[x[0]].label)});
+  h+='<h6>Content</h6>';g2.forEach(function(x){h+=link(x[0],x[1]||LISTS[x[0]].label)});
+  h+='<h6>System</h6><a data-t="settings" class="'+(S.tab==='settings'?'on':'')+'">Settings</a>';
+  $('#nav').innerHTML=h;
+}
+$('#nav').addEventListener('click',function(e){var a=e.target.closest('a[data-t]');if(!a)return;S.tab=a.getAttribute('data-t');render();window.scrollTo(0,0)});
+function render(){
+  nav();$('#main').onclick=null;$('#main').oninput=null;
+  var t=S.tab;
+  if(t==='settings')return viewSettings();
+  if(!S.token)return viewLogin();
+  if(!S.loaded)return;
+  if(t==='dash')return viewDash();
+  if(t==='posts')return viewPosts();
+  if(t==='post')return viewPost();
+  if(t==='standings')return viewStandings();
+  if(t==='club')return viewClub();
+  if(LISTS[t])return viewList(t);
+}
+function viewLogin(){
+  $('#main').innerHTML='<div class="card login"><h2>NFK Admin</h2><p class="hint">Sign in with the Google account that owns your Blogger blog. Articles are written in Blogger as usual. This panel edits the league data pages (teams, fixtures, results, clubs, partners…).</p>'+
+  (cfg.clientId&&cfg.blogUrl?'<button class="btn pri" id="go">Sign in with Google</button>':'<p><span class="tag warn">Setup needed</span> Open <b>Settings</b> and add your Google Client ID and blog address.</p>')+'</div>';
+  var g=$('#go');if(g)g.onclick=login;
+}
+function viewSettings(){
+  $('#main').innerHTML='<h2>Settings</h2><p class="hint">Saved only in this browser. The Google sign-in token is never stored.</p><div class="card"><div class="row">'+
+  '<label class="f w3">Google OAuth Client ID<input id="s-cid" value="'+esc(cfg.clientId)+'" placeholder="123456-abc.apps.googleusercontent.com"></label>'+
+  '<label class="f w3">Blog address<input id="s-blog" value="'+esc(cfg.blogUrl)+'" placeholder="https://yourblog.blogspot.com"></label>'+
+  '<label class="f w2">Cloudinary cloud name<input id="s-cloud" value="'+esc(cfg.cloud)+'"></label>'+
+  '<label class="f w2">Cloudinary unsigned upload preset<input id="s-pre" value="'+esc(cfg.preset)+'"></label></div>'+
+  '<div class="tools"><button class="btn pri" id="s-save">Save settings</button></div></div>'+
+  '<p class="hint">This page must be opened from an <code>http(s)://</code> address that is listed as an Authorized JavaScript origin in your Google Cloud OAuth client. Opening it as a file will not work. See the admin guide.</p>';
+  $('#s-save').onclick=function(){cfg.clientId=$('#s-cid').value.trim();cfg.blogUrl=$('#s-blog').value.trim().replace(/\/+$/,'');cfg.cloud=$('#s-cloud').value.trim();cfg.preset=$('#s-pre').value.trim();saveCfg();toast('Settings saved');S.tab='dash';render();};
+}
+var REQ=['Teams','Fixtures','Results','Standings','Partners','Hero','Authors','Cities'];
+function viewDash(){
+  var h='<h2>Dashboard</h2><p class="hint">Blog: <b>'+esc(S.blogName||'')+'</b>. Data pages the theme reads. Missing pages simply use built-in demo data.</p><table class="t"><tr><th>Page</th><th>Status</th><th>Rows</th><th>Address</th></tr>';
+  REQ.forEach(function(k){
+    var p=S.pages[k.toLowerCase()],n=k==='Standings'?(S.data.Standings.lines.length):S.data[k].rows.length;
+    h+='<tr><td><a href="#" data-go="'+(k==='Standings'?'standings':k)+'">'+k+'</a></td><td>'+(p?'<span class="tag ok">Exists</span>':'<span class="tag warn">Not created</span>')+'</td><td>'+(p?n:'–')+'</td><td class="mono">'+esc(p?pathOf(p.url):'')+warnSlug(p,k.toLowerCase())+'</td></tr>';
+  });
+  var teams=teamNames();
+  h+='</table><div class="sec">Club pages</div><table class="t"><tr><th>Club</th><th>Page</th><th>Address</th></tr>';
+  if(!teams.length)h+='<tr><td colspan="3">Add teams first.</td></tr>';
+  teams.forEach(function(n){var p=S.pages[n.toLowerCase()];h+='<tr><td>'+esc(n)+'</td><td>'+(p?'<span class="tag ok">Custom page</span>':'<span class="tag">Built-in</span>')+'</td><td class="mono">'+esc(p?pathOf(p.url):'/p/'+slugify(n)+'.html (when created)')+warnSlug(p,slugify(n))+'</td></tr>'});
+  h+='</table><p class="hint" style="margin-top:12px">Blogger makes the page address from the title the first time a page is published and cannot be changed through the API. A red warning means the address does not match what the theme expects.</p>';
+  $('#main').innerHTML=h;
+  $('#main').onclick=function(e){var a=e.target.closest('[data-go]');if(a){e.preventDefault();S.tab=a.getAttribute('data-go');render()}};
+}
+function pathOf(u){return String(u||'').replace(/^https?:\/\/[^\/]+/,'')}
+function warnSlug(p,slug){if(!p||!p.url)return '';var m=pathOf(p.url).match(/\/p\/([^\/]+)\.html/);if(!m)return '';return m[1]===slug?'':' <span class="tag bad">expected /p/'+esc(slug)+'.html</span>'}
+
+/* ----- generic list editor ----- */
+function fieldHtml(c,v,ri){
+  var type=c[2],w=(c[2]===2||c[3]===2)?'w2':'',lab=c[1],a='data-c="'+ri+'" data-name="'+c[0]+'"';
+  if(type==='img')return imgField(lab,v,a,'w2');
+  if(type==='team')return '<label class="f">'+lab+'<input list="dl-teams" data-v '+a+' value="'+esc(v)+'"></label>';
+  if(type==='date')return '<label class="f">'+lab+'<input type="date" data-v '+a+' value="'+esc(v)+'"></label>';
+  if(type==='time')return '<label class="f">'+lab+'<input type="time" data-v '+a+' value="'+esc(v)+'"></label>';
+  if(type==='num')return '<label class="f">'+lab+'<input type="number" min="0" data-v '+a+' value="'+esc(v)+'"></label>';
+  if(c[0]==='col')return '<label class="f">'+lab+'<input data-v '+a+' value="'+esc(v)+'" placeholder="#a51c30/#f2b441"></label>';
+  return '<label class="f '+(w||'')+'">'+lab+'<input data-v '+a+' value="'+esc(v)+'"></label>';
+}
+function viewList(k){
+  var def=LISTS[k],d=S.data[k];
+  var h='<h2>'+def.label+'</h2><p class="hint">'+def.hint+'</p><div class="bar"><button class="btn" id="l-add">+ Add</button><button class="btn" id="l-bulk">Paste many</button>'+(def.sort!=null?'<button class="btn" id="l-sort">Sort by date</button>':'')+
+   '<span class="sp"></span><span id="l-dirty" class="tag warn" style="'+(S.dirty[k]?'':'display:none')+'">Unsaved</span><button class="btn pri" id="l-save" '+(S.dirty[k]?'':'disabled')+'>Save to Blogger</button></div>';
+  if(d.pre.length)h+='<p class="hint mono">Kept lines: '+esc(d.pre.join(' · '))+'</p>';
+  h+='<datalist id="dl-teams">'+teamNames().map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist><div id="l-rows">';
+  d.rows.forEach(function(r,i){
+    h+='<div class="card" data-i="'+i+'"><div class="row">';
+    def.cols.forEach(function(c,ci){h+=fieldHtml(c,r[ci]||'',ci)});
+    h+='</div><div class="tools"><span class="n">#'+(i+1)+' · '+esc(def.title(r))+'</span>';
+    if(k==='Fixtures')h+='<button class="btn sm" data-a="res">Enter result</button>';
+    if(k==='Teams'&&r[0])h+='<button class="btn sm" data-a="club">Club page</button>';
+    h+='<button class="btn sm" data-a="up">↑</button><button class="btn sm" data-a="dn">↓</button><button class="btn sm" data-a="dup">Copy</button><button class="btn sm" data-a="del">Delete</button></div></div>';
+  });
+  if(!d.rows.length)h+='<p class="hint">Nothing yet. Press + Add.</p>';
+  h+='</div>';
+  $('#main').innerHTML=h;
+  var main=$('#main');
+  function mark(){S.dirty[k]=true;$('#l-dirty').style.display='';$('#l-save').disabled=false;nav()}
+  main.oninput=function(e){var inp=e.target.closest('[data-c]');if(!inp)return;var i=+inp.closest('[data-i]').getAttribute('data-i');
+    d.rows[i][+inp.getAttribute('data-c')]=inp.value;
+    if(k==='Teams'||true){var n=inp.closest('.card').querySelector('.n');n.textContent='#'+(i+1)+' · '+def.title(d.rows[i])}
+    if(inp.type!=='file'&&inp.closest('.img')){var im=inp.parentNode.querySelector('img');if(/^https?:|^data:/.test(inp.value)){if(!im){im=document.createElement('img');inp.after(im)}im.src=inp.value}else if(im)im.remove()}
+    mark()};
+  main.onclick=function(e){
+    var b=e.target.closest('[data-a]');if(!b)return;
+    var i=+b.closest('[data-i]').getAttribute('data-i'),a=b.getAttribute('data-a'),r=d.rows;
+    if(a==='del'){if(!confirm('Delete this row?'))return;r.splice(i,1)}
+    else if(a==='dup')r.splice(i+1,0,r[i].slice());
+    else if(a==='up'&&i>0){var t=r[i];r[i]=r[i-1];r[i-1]=t}
+    else if(a==='dn'&&i<r.length-1){var t2=r[i];r[i]=r[i+1];r[i+1]=t2}
+    else if(a==='res'){var f=r[i];S.data.Results.rows.push([f[0],f[2],f[3],f[4],'','',f[5],'FT','','']);S.dirty.Results=true;S.tab='Results';render();toast('Fill the scores, save Results, then delete this fixture.');return}
+    else if(a==='club'){S.club=r[i][0];S.tab='club';render();return}
+    mark();viewList(k);
+  };
+  $('#l-add').onclick=function(){d.rows.push(def.def?def.def():def.cols.map(function(){return ''}));S.dirty[k]=true;viewList(k);var cs=document.querySelectorAll('#l-rows .card');if(cs.length)cs[cs.length-1].scrollIntoView({block:'center'})};
+  $('#l-bulk').onclick=function(){
+    modal('<h3>Paste many '+esc(def.label)+'</h3><p class="hint">One per line, fields separated by <code>|</code>, in this order:<br><b>'+def.cols.map(function(c){return esc(c[1])}).join(' | ')+'</b></p><textarea id="m-t"></textarea><p><button class="btn pri" id="m-ok">Add rows</button> <button class="btn" id="m-x">Cancel</button></p>');
+    $('#m-x').onclick=closeModal;
+    $('#m-ok').onclick=function(){var p=parseList(def,$('#m-t').value.split('\n').map(function(x){return x.trim()}).filter(Boolean));p.rows.forEach(function(x){d.rows.push(x)});closeModal();S.dirty[k]=true;viewList(k);toast(p.rows.length+' rows added')};
+  };
+  var so=$('#l-sort');if(so)so.onclick=function(){d.rows.sort(function(a,b){return String(a[def.sort]).localeCompare(String(b[def.sort]))});S.dirty[k]=true;viewList(k)};
+  $('#l-save').onclick=function(){this.disabled=true;this.textContent='Saving…';saveKey(k)};
+}
+
+/* ----- standings ----- */
+function computeTable(){
+  var comps={};
+  S.data.Results.rows.forEach(function(r){
+    if(String(r[7]).toUpperCase()!=='FT'||r[4]===''||r[5]===''||!r[3]||!r[6])return;
+    var c=r[1]||COMP,hs=+r[4],as=+r[5];comps[c]=comps[c]||{};
+    function t(n){return comps[c][n]=comps[c][n]||{n:n,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,f:[]}}
+    var h=t(r[3]),a=t(r[6]);h.p++;a.p++;h.gf+=hs;h.ga+=as;a.gf+=as;a.ga+=hs;
+    if(hs>as){h.w++;a.l++;h.pts+=3;h.f.push('W');a.f.push('L')}else if(hs<as){a.w++;h.l++;a.pts+=3;a.f.push('W');h.f.push('L')}else{h.d++;a.d++;h.pts++;a.pts++;h.f.push('D');a.f.push('D')}
+  });
+  var out={};
+  Object.keys(comps).forEach(function(c){out[c]=Object.keys(comps[c]).map(function(n){return comps[c][n]}).sort(function(x,y){return y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||x.n.localeCompare(y.n)})});
+  return out;
+}
+function viewStandings(){
+  var tb=computeTable(),h='<h2>Standings</h2><p class="hint">The website already calculates the table from your Results page by itself (3 points win, 1 draw). You only need the box below if you want to type a table by hand, which then takes over. Leave it empty to stay automatic.</p><div class="sec">Calculated from Results (preview)</div>';
+  var cs=Object.keys(tb);
+  if(!cs.length)h+='<p class="hint">No finished results yet.</p>';
+  cs.forEach(function(c){
+    h+='<table class="t" style="margin-bottom:12px"><tr><th colspan="10">'+esc(c)+'</th></tr><tr><th>#  Club</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>';
+    tb[c].forEach(function(t,i){h+='<tr><td>'+(i+1)+'. '+esc(t.n)+'</td><td>'+t.p+'</td><td>'+t.w+'</td><td>'+t.d+'</td><td>'+t.l+'</td><td>'+t.gf+'</td><td>'+t.ga+'</td><td>'+(t.gf-t.ga)+'</td><td><b>'+t.pts+'</b></td><td>'+t.f.slice(-5).join('')+'</td></tr>'});
+    h+='</table>';
+  });
+  h+='<div class="sec">Manual table (optional)</div><p class="hint mono">== Competition name<br>Club | P | W | D | L | GF | GA | GD | Pts | Form</p><div class="bar"><button class="btn" id="st-gen">Fill from calculated table</button><button class="btn" id="st-clear">Clear (go back to automatic)</button><span class="sp"></span><span id="st-d" class="tag warn" style="'+(S.dirty.Standings?'':'display:none')+'">Unsaved</span><button class="btn pri" id="st-save" '+(S.dirty.Standings?'':'disabled')+'>Save to Blogger</button></div><label class="f"><textarea id="st-t" class="mono" style="min-height:240px">'+esc(S.data.Standings.lines.join('\n'))+'</textarea></label>';
+  $('#main').innerHTML=h;
+  function ch(){S.data.Standings.lines=$('#st-t').value.split('\n').map(function(x){return x.trim()}).filter(Boolean);S.dirty.Standings=true;$('#st-d').style.display='';$('#st-save').disabled=false;nav()}
+  $('#st-t').oninput=ch;
+  $('#st-gen').onclick=function(){var o=[];Object.keys(tb).forEach(function(c){o.push('== '+c);tb[c].forEach(function(t){o.push([t.n,t.p,t.w,t.d,t.l,t.gf,t.ga,t.gf-t.ga,t.pts,t.f.slice(-5).join('')].join(' | '))})});$('#st-t').value=o.join('\n');ch()};
+  $('#st-clear').onclick=function(){if(!confirm('Empty the manual table? The site will calculate from Results.'))return;$('#st-t').value='';ch()};
+  $('#st-save').onclick=function(){this.disabled=true;this.textContent='Saving…';saveKey('Standings')};
+}
+
+/* ----- club pages ----- */
+function viewClub(){
+  var teams=teamNames();
+  if(!S.club||teams.indexOf(S.club)<0)S.club=teams[0]||'';
+  var h='<h2>Club pages</h2><p class="hint">Anything you fill here overrides the built-in club details. Leave a field empty to keep the built-in text.</p><div class="bar"><label class="f" style="min-width:240px">Club<select id="c-sel">'+teams.map(function(n){return '<option'+(n===S.club?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label></div>';
+  if(!teams.length){$('#main').innerHTML=h+'<p class="hint">Add teams first.</p>';return}
+  var key='club:'+S.club;
+  if(!S.data[key]){var p=S.pages[S.club.toLowerCase()];S.data[key]=parseClub(p?p.lines:[])}
+  var d=S.data[key],page=S.pages[S.club.toLowerCase()];
+  h+='<div class="bar"><span>'+(page?'<span class="tag ok">Custom page exists</span> <span class="mono">'+esc(pathOf(page.url))+'</span>'+warnSlug(page,slugify(S.club)):'<span class="tag">No custom page yet. Saving creates one.</span>')+'</span><span class="sp"></span><span id="c-d" class="tag warn" style="'+(S.dirty[key]?'':'display:none')+'">Unsaved</span><button class="btn pri" id="c-save" '+(S.dirty[key]?'':'disabled')+'>Save club page</button></div>';
+  h+='<div class="sec">Facts and links</div><div class="card"><div class="row">';
+  FACTS.forEach(function(f){var v=d.facts[f[0].toLowerCase()]||'';h+=f[1]==='img'?imgField(f[0],v,'data-f="'+esc(f[0].toLowerCase())+'" data-name="photo"','w2'):'<label class="f">'+f[0]+'<input data-v data-f="'+esc(f[0].toLowerCase())+'" value="'+esc(v)+'"></label>'});
+  h+='</div></div><div class="sec">Colours (up to 3)</div><div id="c-cols"></div><div class="sec">Story</div><div class="card"><label class="f">Heading<input data-v data-s="heading" value="'+esc(d.heading)+'"></label><label class="f" style="margin-top:8px">Paragraphs (one per line, no | sign)<textarea data-s="story" style="min-height:140px">'+esc(d.story.join('\n'))+'</textarea></label></div>';
+  h+='<div class="sec">Milestones (one per line)</div><div class="card"><label class="f"><textarea data-s="miles" style="min-height:110px">'+esc(d.miles.join('\n'))+'</textarea></label></div>';
+  h+='<div class="sec">Seasons</div><div id="c-seasons"></div><div class="sec">Staff / people</div><div id="c-people"></div><div class="sec">Squad</div><div id="c-squad"></div><div class="sec">Gallery</div><div id="c-gallery"></div>';
+  $('#main').innerHTML=h;
+  $('#c-sel').onchange=function(){if(S.dirty[key]&&!confirm('Unsaved changes in this club will stay in memory but are not saved. Switch?')){this.value=S.club;return}S.club=this.value;viewClub()};
+  function mark(){S.dirty[key]=true;$('#c-d').style.display='';$('#c-save').disabled=false;nav()}
+  var subs=[
+   ['c-cols','colours',[['Colour name',0],['Hex colour',1,'color']],function(){return ['','#']},3],
+   ['c-seasons','seasons',[['Year',0],['What happened',1,'wide']],function(){return ['','']}],
+   ['c-people','people',[['Name',0],['Role',1],['Photo',2,'img']],function(){return ['','','']}],
+   ['c-squad','squad',[['Name',0],['Role',1],['Shirt number',2],['Photo',3,'img']],function(){return ['','','','']}],
+   ['c-gallery','gallery',[['Photo',0,'img'],['Caption',1],['Photo credit',2]],function(){return ['','','']}]];
+  subs.forEach(function(s){subList(s,d,mark)});
+  $('#main').oninput=function(e){
+    var t=e.target;
+    if(t.hasAttribute('data-f')){d.facts[t.getAttribute('data-f')]=t.value;mark()}
+    else if(t.hasAttribute('data-s')){var k=t.getAttribute('data-s');if(k==='heading')d.heading=t.value;else d[k]=t.value.split('\n');mark()}
+  };
+  $('#c-save').onclick=function(){
+    var btn=this;btn.disabled=true;btn.textContent='Saving…';
+    d.story=d.story.map(function(x){return x.replace(/\|/g,'/')});
+    savePage(S.club,serClub(d)).then(function(p){S.dirty[key]=false;toast('Saved '+S.club);viewClub()}).catch(function(er){toast('Save failed: '+er.message,true);btn.disabled=false;btn.textContent='Save club page'});
+  };
+}
+function subList(s,d,mark){
+  var box=$('#'+s[0]),arr=d[s[1]],max=s[4];
+  function draw(){
+    var h='';
+    arr.forEach(function(r,i){
+      h+='<div class="card" data-i="'+i+'"><div class="row">';
+      s[2].forEach(function(c){
+        var v=r[c[1]]||'',a='data-sc="'+c[1]+'" data-name="'+(c[2]==='img'?(/logo/i.test(c[0])?'logo':'photo'):'')+'"';
+        if(c[2]==='img')h+=imgField(c[0],v,a,'w2');
+        else if(c[2]==='color')h+='<label class="f">'+c[0]+'<span class="img"><input data-v '+a+' value="'+esc(v)+'" placeholder="#a51c30"><input type="color" data-cp value="'+(/^#[0-9a-f]{6}$/i.test(v)?v:'#000000')+'" style="width:40px;padding:0;flex:none"></span></label>';
+        else h+='<label class="f '+(c[2]==='wide'?'w3':'')+'">'+c[0]+'<input data-v '+a+' value="'+esc(v)+'"></label>';
+      });
+      h+='</div><div class="tools"><span class="n">#'+(i+1)+'</span><button class="btn sm" data-a="up">↑</button><button class="btn sm" data-a="dn">↓</button><button class="btn sm" data-a="del">Delete</button></div></div>';
+    });
+    if(!max||arr.length<max)h+='<button class="btn" data-a="add">+ Add</button>';
+    box.innerHTML=h;
+  }
+  draw();
+  box.oninput=function(e){var t=e.target,card=t.closest('[data-i]');if(!card)return;var i=+card.getAttribute('data-i');
+    if(t.hasAttribute('data-cp')){var tx=t.parentNode.querySelector('[data-sc]');tx.value=t.value;arr[i][+tx.getAttribute('data-sc')]=t.value}
+    else if(t.hasAttribute('data-sc')){arr[i][+t.getAttribute('data-sc')]=t.value;var cp=t.parentNode.querySelector('[data-cp]');if(cp&&/^#[0-9a-f]{6}$/i.test(t.value))cp.value=t.value;
+      if(t.closest('.img')){var im=t.parentNode.querySelector('img');if(/^https?:|^data:/.test(t.value)){if(!im){im=document.createElement('img');t.after(im)}im.src=t.value}else if(im)im.remove()}}
+    mark()};
+  box.onclick=function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a'),c=b.closest('[data-i]'),i=c?+c.getAttribute('data-i'):-1;
+    if(a==='add')arr.push(s[3]());
+    else if(a==='del'){arr.splice(i,1)}
+    else if(a==='up'&&i>0){var t=arr[i];arr[i]=arr[i-1];arr[i-1]=t}
+    else if(a==='dn'&&i<arr.length-1){var u=arr[i];arr[i]=arr[i+1];arr[i+1]=u}
+    mark();draw()};
+}
+
+
+/* ================= BLOG POSTS ================= */
+var PS={items:[],next:'',filter:'all',loaded:false,labels:{}};
+function fmtDate(d){try{return new Date(d).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}catch(e){return d||''}}
+function loadPosts(more){
+  var q='/blogs/'+S.blogId+'/posts?maxResults=30&fetchBodies=false&orderBy=updated';
+  var st=PS.filter==='all'?['live','draft','scheduled']:[PS.filter];
+  st.forEach(function(x){q+='&status='+x});
+  if(more&&PS.next)q+='&pageToken='+encodeURIComponent(PS.next);
+  return api(q).then(function(r){
+    PS.items=more?PS.items.concat(r.items||[]):(r.items||[]);PS.next=r.nextPageToken||'';PS.loaded=true;
+    PS.items.forEach(function(p){(p.labels||[]).forEach(function(l){PS.labels[l]=1})});
+  });
+}
+function viewPosts(){
+  var main=$('#main');
+  if(!PS.loaded){main.innerHTML='<p class="hint">Loading posts…</p>';loadPosts().then(viewPosts).catch(function(e){toast(e.message,true)});return}
+  var h='<h2>All posts</h2><p class="hint">Posts from your Blogger blog. Writing, editing, publishing and deleting all happen here.</p><div class="bar"><button class="btn pri" id="p-new">+ Write post</button><label class="f" style="min-width:140px;margin:0"><select id="p-f">'+
+   [['all','All'],['live','Published'],['draft','Drafts'],['scheduled','Scheduled']].map(function(o){return '<option value="'+o[0]+'"'+(PS.filter===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label><label class="f" style="flex:1;margin:0"><input id="p-q" placeholder="Search title or label"></label></div>';
+  h+='<table class="t" id="p-tb"><tr><th>Title</th><th>Status</th><th>Labels</th><th>Updated</th><th></th></tr>';
+  PS.items.forEach(function(p,i){
+    var stt=(p.status||'').toLowerCase();
+    h+='<tr data-i="'+i+'" data-s="'+esc((p.title+' '+(p.labels||[]).join(' ')).toLowerCase())+'"><td><b>'+esc(p.title||'(no title)')+'</b></td><td><span class="tag '+(stt==='live'?'ok':'warn')+'">'+(stt==='live'?'Published':stt==='draft'?'Draft':esc(stt||''))+'</span></td><td>'+esc((p.labels||[]).join(', '))+'</td><td>'+esc(fmtDate(p.updated))+'</td><td style="white-space:nowrap"><button class="btn sm" data-a="edit">Edit</button> '+(p.url&&stt==='live'?'<a class="btn sm" href="'+esc(p.url)+'" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block">View</a> ':'')+'<button class="btn sm" data-a="del">Delete</button></td></tr>';
+  });
+  h+='</table>'+(PS.items.length?'':'<p class="hint">No posts.</p>')+(PS.next?'<p><button class="btn" id="p-more">Load more</button></p>':'');
+  main.innerHTML=h;
+  $('#p-new').onclick=function(){newPost();S.tab='post';render()};
+  $('#p-f').onchange=function(){PS.filter=this.value;PS.loaded=false;viewPosts()};
+  $('#p-q').oninput=function(){var v=this.value.toLowerCase();document.querySelectorAll('#p-tb tr[data-i]').forEach(function(r){r.style.display=r.getAttribute('data-s').indexOf(v)<0?'none':''})};
+  var mo=$('#p-more');if(mo)mo.onclick=function(){loadPosts(true).then(viewPosts).catch(function(e){toast(e.message,true)})};
+  $('#p-tb').onclick=function(e){var b=e.target.closest('[data-a]');if(!b)return;var i=+b.closest('tr').getAttribute('data-i'),p=PS.items[i];
+    if(b.getAttribute('data-a')==='edit'){editPost(p.id)}
+    else if(confirm('Delete "'+p.title+'" permanently from Blogger?'))api('/blogs/'+S.blogId+'/posts/'+p.id,{method:'DELETE'}).then(function(){PS.items.splice(i,1);toast('Deleted');viewPosts()}).catch(function(er){toast(er.message,true)});
+  };
+}
+function newPost(){S.post={id:'',status:'new',title:'',labels:[],desc:'',seoTitle:'',robots:'index',intro:'',cover:'',coverAlt:'',credit:'',html:'',published:'',url:''};S.dirty.post=false}
+function editPost(id){
+  $('#main').innerHTML='<p class="hint">Opening post…</p>';
+  api('/blogs/'+S.blogId+'/posts/'+id+'?view=ADMIN').then(function(p){
+    var o=parsePostHtml(p.content||'');
+    S.post=Object.assign({id:p.id,status:(p.status||'live').toLowerCase(),title:p.title||'',labels:(p.labels||[]).slice(),published:'',url:p.url||''},o);
+    S.dirty.post=false;S.tab='post';render();
+  }).catch(function(e){toast(e.message,true);viewPosts()});
+}
+function parsePostHtml(html){
+  var d=new DOMParser().parseFromString('<body>'+html,'text/html'),b=d.body;
+  var o={desc:'',seoTitle:'',robots:'index',intro:'',cover:'',coverAlt:'',credit:'',html:''};
+  var m=b.querySelector('.nfk-seo');if(m){o.desc=m.getAttribute('data-desc')||'';o.seoTitle=m.getAttribute('data-title')||'';o.robots=/noindex/i.test(m.getAttribute('data-robots')||'')?'noindex':'index';m.remove()}
+  var i=b.querySelector('.nfk-intro');if(i){o.intro=i.textContent.trim();i.remove()}
+  var f=b.firstElementChild;
+  if(f&&f.querySelector&&f.querySelector('img')&&(f.matches('table.tr-caption-container')||f.matches('div.separator'))){
+    var im=f.querySelector('img');o.cover=im.getAttribute('src')||'';o.coverAlt=im.getAttribute('alt')||'';
+    var cp=f.querySelector('.tr-caption');if(cp)o.credit=cp.textContent.replace(/^\s*(photo|image)\s*:\s*/i,'').trim();f.remove();
+  }
+  o.html=b.innerHTML.trim();return o;
+}
+function buildPostHtml(p){
+  var out=[],a=function(x){return esc(x)};
+  var rob=p.robots==='noindex'?'noindex,follow':'';
+  if(p.desc||p.seoTitle||rob)out.push('<div class="nfk-seo" style="display:none" data-title="'+a(p.seoTitle)+'" data-desc="'+a(p.desc)+'" data-robots="'+a(rob)+'"></div>');
+  if(p.intro)out.push('<div class="nfk-intro">'+a(p.intro)+'</div>');
+  if(p.cover){
+    var img='<img src="'+a(p.cover)+'" alt="'+a(p.coverAlt||p.title)+'">';
+    out.push(p.credit?'<table align="center" class="tr-caption-container"><tbody><tr><td>'+img+'</td></tr><tr><td class="tr-caption">Photo: '+a(p.credit)+'</td></tr></tbody></table>':'<div class="separator" style="clear:both;text-align:center">'+img+'</div>');
+  }
+  out.push(p.html);
+  return out.join('\n');
+}
+function cleanHtml(html){
+  var d=new DOMParser().parseFromString('<body>'+html,'text/html');
+  d.body.querySelectorAll('script,style,link,meta,object,embed,form,base').forEach(function(n){n.remove()});
+  d.body.querySelectorAll('iframe').forEach(function(n){if(!/^https:\/\/(www\.)?(youtube\.com|youtube-nocookie\.com|player\.vimeo\.com)\//.test(n.getAttribute('src')||''))n.remove()});
+  d.body.querySelectorAll('*').forEach(function(n){[].slice.call(n.attributes).forEach(function(at){
+    if(/^on/i.test(at.name)||((at.name==='href'||at.name==='src')&&/^\s*(javascript|data:text)/i.test(at.value)))n.removeAttribute(at.name)})});
+  return d.body.innerHTML;
+}
+function predictUrl(p){
+  if(p.url)return p.url;
+  var dt=p.published?new Date(p.published):new Date(),slug=String(p.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-[^-]*$/,function(m){return m}).replace(/-+$/,'');
+  return (cfg.blogUrl||'')+'/'+dt.getFullYear()+'/'+('0'+(dt.getMonth()+1)).slice(-2)+'/'+(slug||'post-title')+'.html';
+}
+function viewPost(){
+  if(!S.post)newPost();
+  var p=S.post,main=$('#main');
+  var labs=Object.keys(PS.labels).sort();
+  main.innerHTML='<h2>'+(p.id?'Edit post':'Write post')+'</h2>'+
+  '<div class="bar"><span class="tag '+(p.status==='live'?'ok':'warn')+'">'+(p.status==='live'?'Published':p.status==='new'?'New':'Draft')+'</span><span class="sp"></span><span id="po-d" class="tag warn" style="display:none">Unsaved</span>'+
+  '<button class="btn" id="po-draft">Save as draft</button><button class="btn pri" id="po-pub">'+(p.status==='live'?'Update post':'Publish')+'</button>'+(p.status==='live'?'<button class="btn" id="po-rev">Revert to draft</button>':'')+(p.id?'<a class="btn" id="po-bl" target="_blank" rel="noopener" style="text-decoration:none" href="https://www.blogger.com/blog/post/edit/'+esc(S.blogId)+'/'+esc(p.id)+'">Open in Blogger</a>':'')+'</div>'+
+  '<div class="two"><div>'+
+  '<div class="card"><label class="f">Title<input id="po-title" data-p="title" value="'+esc(p.title)+'" placeholder="Headline"></label>'+
+  '<label class="f" style="margin-top:8px">Intro (shown under the headline, also used for the post card)<textarea data-p="intro" style="min-height:60px">'+esc(p.intro)+'</textarea></label></div>'+
+  '<div class="card"><div class="row">'+imgField('Cover image (top photo)',p.cover,'data-p="cover" data-name="cover"','w2')+'<label class="f">Photo credit<input data-v data-p="credit" value="'+esc(p.credit)+'"></label><label class="f w3">Cover alt text (describe the photo)<input data-v data-p="coverAlt" value="'+esc(p.coverAlt)+'"></label></div></div>'+
+  '<div class="tb" id="tb">'+
+   [['bold','B'],['italic','I'],['h2','H2'],['h3','H3'],['p','¶'],['quote','❝'],['ul','• List'],['ol','1. List'],['link','Link'],['unlink','Unlink'],['img','Image'],['hr','—'],['clear','Clear'],['undo','↶'],['redo','↷']].map(function(b){return '<button type="button" class="btn" data-cmd="'+b[0]+'">'+b[1]+'</button>'}).join('')+
+   '<span style="flex:1"></span><button type="button" class="btn" id="tb-html">HTML</button></div>'+
+  '<div id="ed" contenteditable="true" spellcheck="true"></div><textarea id="ed-src" style="display:none"></textarea>'+
+  '<p class="hint" style="margin-top:6px">Tip: a heading "Quick facts" followed by a list of "Label: value" lines, and a heading "FAQs", get special styling on the site.</p>'+
+  '</div><div>'+
+  '<div class="card"><b>Labels</b> <span class="hint">(categories)</span><div class="chips" id="chips"></div><datalist id="dl-labels">'+labs.map(function(l){return '<option value="'+esc(l)+'">'}).join('')+'</datalist></div>'+
+  '<div class="card"><b>Search appearance (SEO)</b><label class="f" style="margin-top:8px">SEO title <span class="cnt" id="c-t"></span><input data-v data-p="seoTitle" value="'+esc(p.seoTitle)+'" placeholder="Leave empty to use the headline"></label>'+
+  '<label class="f" style="margin-top:8px">Meta description <span class="cnt" id="c-d"></span><textarea data-p="desc" style="min-height:80px" placeholder="120 to 160 characters">'+esc(p.desc)+'</textarea></label>'+
+  '<label class="f" style="margin-top:8px">Indexing<select data-p="robots"><option value="index"'+(p.robots==='index'?' selected':'')+'>Index (allow Google)</option><option value="noindex"'+(p.robots==='noindex'?' selected':'')+'>Noindex (hide from Google)</option></select></label>'+
+  '<div class="serp" style="margin-top:10px"><div class="u" id="sp-u"></div><div class="t" id="sp-t"></div><div class="d" id="sp-d"></div></div></div>'+
+  '<div class="card"><b>Address (permalink)</b><p class="hint mono" id="po-url" style="margin:6px 0"></p><p class="hint" style="margin:0">Blogger\'s API cannot set a custom address. It is made from the title when you first publish. To choose your own, press <b>Save as draft</b>, then <b>Open in Blogger</b>, set Permalink there, and publish.</p></div>'+
+  '<div class="card"><label class="f">Publish date (optional)<input type="datetime-local" data-p="published" value="'+esc(p.published)+'"></label><p class="hint" style="margin:6px 0 0">Empty means now. Backdating or scheduling through the API is untested.</p></div>'+
+  '<div class="card"><b>Checklist</b><ul class="chk" id="chk"></ul></div>'+
+  '</div></div>';
+  var ed=$('#ed'),src=$('#ed-src'),htmlMode=false;
+  ed.innerHTML=cleanHtml(p.html);
+  function mark(){S.dirty.post=true;$('#po-d').style.display='';nav()}
+  function stats(){
+    var t=p.seoTitle||p.title,d=p.desc||p.intro;
+    var ct=$('#c-t'),cd=$('#c-d');
+    ct.textContent=(p.seoTitle||'').length+'/60';ct.className='cnt '+((p.seoTitle||'').length>60?'bad':'');
+    cd.textContent=(p.desc||'').length+'/160';cd.className='cnt '+((p.desc||'').length>160?'bad':(p.desc||'').length>=100?'ok':'');
+    $('#sp-u').textContent=predictUrl(p);$('#sp-t').textContent=(t||'Headline')+' | '+(S.blogName||'');$('#sp-d').textContent=(d||'Your description appears here.').slice(0,160);
+    $('#po-url').textContent=predictUrl(p)+(p.url?'':'  (approximate)');
+    var tmp=document.createElement('div');tmp.innerHTML=p.html;var words=(tmp.textContent.match(/\S+/g)||[]).length;
+    var items=[[p.title&&p.title.length>=20&&p.title.length<=70,'Headline 20 to 70 characters'],[(p.desc||'').length>=100&&(p.desc||'').length<=160,'Meta description 100 to 160 characters'],[!!p.cover,'Cover image added'],[!p.cover||!!(p.coverAlt||'').trim(),'Cover image has alt text'],[p.labels.length>0,'At least one label'],[words>=300,'Body has 300+ words ('+words+')'],[!!tmp.querySelector('h2'),'Has at least one H2 subheading'],[!!tmp.querySelector('a[href]'),'Has a link (internal or source)']];
+    $('#chk').innerHTML=items.map(function(i){return '<li class="'+(i[0]?'ok':'')+'">'+i[1]+'</li>'}).join('');
+  }
+  function chips(){
+    $('#chips').innerHTML=p.labels.map(function(l,i){return '<span class="chip" data-x="'+i+'" title="Remove">'+esc(l)+' ×</span>'}).join('')+'<input list="dl-labels" id="lab-in" placeholder="Add label, press Enter">';
+    var li=$('#lab-in');li.onkeydown=function(e){if(e.key==='Enter'||e.key===','){e.preventDefault();var v=li.value.trim().replace(/,/g,'');if(v&&p.labels.indexOf(v)<0){p.labels.push(v);mark();chips();stats();$('#lab-in').focus()}}};
+    li.onchange=function(){var v=li.value.trim();if(v&&p.labels.indexOf(v)<0){p.labels.push(v);mark();chips();stats()}};
+  }
+  chips();stats();
+  main.oninput=function(e){var t=e.target;
+    if(t===ed){p.html=ed.innerHTML}else if(t===src){p.html=src.value}
+    else if(t.hasAttribute&&t.hasAttribute('data-p')){var k=t.getAttribute('data-p');p[k]=t.value;
+      if(t.closest&&t.closest('.img')){var im=t.parentNode.querySelector('img');if(/^https?:/.test(t.value)){if(!im){im=document.createElement('img');t.after(im)}im.src=t.value}else if(im)im.remove()}}
+    else return;
+    mark();stats()};
+  main.onclick=function(e){var c=e.target.closest('.chip');if(c){p.labels.splice(+c.getAttribute('data-x'),1);mark();chips();stats()}};
+  ed.addEventListener('paste',function(e){var h=e.clipboardData&&e.clipboardData.getData('text/html');if(h){e.preventDefault();document.execCommand('insertHTML',false,cleanHtml(h).replace(/\sstyle="[^"]*"/g,'').replace(/\sclass="[^"]*"/g,''))}});
+  $('#tb').addEventListener('mousedown',function(e){if(e.target.closest('button'))e.preventDefault()});
+  $('#tb').addEventListener('click',function(e){
+    var b=e.target.closest('[data-cmd]');if(!b)return;var c=b.getAttribute('data-cmd');
+    if(htmlMode&&c!=='x')return;
+    ed.focus();
+    var x=document.execCommand.bind(document);
+    if(c==='bold'||c==='italic')x(c);
+    else if(c==='h2'||c==='h3'||c==='p')x('formatBlock',false,'<'+c+'>');
+    else if(c==='quote')x('formatBlock',false,'<blockquote>');
+    else if(c==='ul')x('insertUnorderedList');else if(c==='ol')x('insertOrderedList');
+    else if(c==='link'){var u=prompt('Link address (https://…)');if(u&&/^(https?:|mailto:|\/)/.test(u))x('createLink',false,u)}
+    else if(c==='unlink')x('unlink');else if(c==='hr')x('insertHorizontalRule');else if(c==='clear')x('removeFormat');
+    else if(c==='undo')x('undo');else if(c==='redo')x('redo');
+    else if(c==='img'){
+      var ins=function(u,alt){x('insertHTML',false,'<p><img src="'+esc(u)+'" alt="'+esc(alt||'')+'"></p>')};
+      var fi=document.createElement('input');fi.type='file';fi.accept='image/*';
+      if(!cfg.cloud){var u2=prompt('Image address (https://…). Add Cloudinary in Settings to upload files.');if(u2&&/^https?:/.test(u2)){var al=prompt('Alt text (describe the photo)')||'';ins(u2,al)}return}
+      fi.onchange=function(){if(!fi.files[0])return;toast('Uploading…');upload(fi.files[0],1600).then(function(u){var al=prompt('Alt text (describe the photo)')||'';ed.focus();ins(u,al);p.html=ed.innerHTML;mark();stats();toast('Image added')}).catch(function(er){toast(er.message,true)})};fi.click();
+    }
+    p.html=ed.innerHTML;mark();stats();
+  });
+  $('#tb-html').onclick=function(){
+    htmlMode=!htmlMode;
+    if(htmlMode){src.value=cleanHtml(ed.innerHTML);ed.style.display='none';src.style.display='block';this.style.background='#F2B441'}
+    else{ed.innerHTML=cleanHtml(src.value);p.html=ed.innerHTML;src.style.display='none';ed.style.display='';this.style.background=''}
+  };
+  function save(mode){
+    if(htmlMode){ed.innerHTML=cleanHtml(src.value);p.html=ed.innerHTML}
+    p.html=cleanHtml(p.html);
+    if(!p.title.trim()){toast('Add a title first.',true);return}
+    var body={title:p.title.trim(),content:buildPostHtml(p),labels:p.labels};
+    if(p.published)body.published=new Date(p.published).toISOString();
+    var bs=[$('#po-draft'),$('#po-pub')];bs.forEach(function(b){b.disabled=true});
+    var q;
+    if(!p.id){q=api('/blogs/'+S.blogId+'/posts?isDraft='+(mode==='draft'),{method:'POST',body:body})}
+    else{q=api('/blogs/'+S.blogId+'/posts/'+p.id,{method:'PATCH',body:body}).then(function(r){
+      if(mode==='publish'&&p.status!=='live')return api('/blogs/'+S.blogId+'/posts/'+p.id+'/publish',{method:'POST'});
+      return r})}
+    q.then(function(r){p.id=r.id||p.id;p.url=r.url||p.url;p.status=(r.status||(mode==='publish'?'live':'draft')).toLowerCase();if(mode==='publish'&&!r.status)p.status='live';
+      S.dirty.post=false;PS.loaded=false;(p.labels||[]).forEach(function(l){PS.labels[l]=1});toast(mode==='publish'?'Published':'Saved as draft');viewPost();nav()})
+    .catch(function(er){toast('Save failed: '+er.message,true);bs.forEach(function(b){b.disabled=false})});
+  }
+  $('#po-draft').onclick=function(){save('draft')};
+  $('#po-pub').onclick=function(){save('publish')};
+  var rv=$('#po-rev');if(rv)rv.onclick=function(){if(!confirm('Take this post offline and make it a draft?'))return;api('/blogs/'+S.blogId+'/posts/'+p.id+'/revert',{method:'POST'}).then(function(){p.status='draft';PS.loaded=false;toast('Now a draft');viewPost()}).catch(function(er){toast(er.message,true)})};
+}
+
+/* ---------- wire up ---------- */
+$('#b-login').onclick=function(){S.token?logout():login()};
+$('#b-reload').onclick=function(){if(anyDirty()&&!confirm('Unsaved changes will be lost. Reload from Blogger?'))return;S.loaded=false;boot()};
+window.NFKADMIN={S:S,parsePostHtml:parsePostHtml,buildPostHtml:buildPostHtml,parseList:parseList,serList:serList,parseClub:parseClub,serClub:serClub,LISTS:LISTS,htmlToLines:htmlToLines,linesToHtml:linesToHtml};
+setStatus();render();
+})();
+</script>
+</body>
+</html>
