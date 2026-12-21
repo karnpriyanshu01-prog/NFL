@@ -296,9 +296,9 @@ function upload(file,w){
     try{localStorage.setItem('nfk-admin-media',JSON.stringify(S.media))}catch(e){}
     return u})});
 }
-function imgField(label,val,attrs,cls){
-  return '<label class="f '+(cls||'')+'">'+esc(label)+'<span class="img"><input data-v '+attrs+' value="'+esc(val)+'" placeholder="https://…">'+
-  (/^https?:|^data:/.test(val)?'<img src="'+esc(val)+'" alt="">':'')+
+function imgField(label,val,attrs,cls,fb){
+  return '<label class="f '+(cls||'')+'">'+esc(label)+'<span class="img"><input data-v '+attrs+' value="'+esc(val)+'" placeholder="'+(fb?'Built-in logo in use':'https://…')+'">'+
+  (/^https?:|^data:/.test(val)?'<img src="'+esc(val)+'" alt="">':(fb?'<img src="'+fb+'" alt="">':''))+
   '<button type="button" class="btn" data-up>Upload</button><button type="button" class="btn" data-lib>Library</button></span></label>';
 }
 /* delegated image actions: find the input beside the button */
@@ -395,9 +395,9 @@ function pathOf(u){return String(u||'').replace(/^https?:\/\/[^\/]+/,'')}
 function warnSlug(p,slug){if(!p||!p.url)return '';var m=pathOf(p.url).match(/\/p\/([^\/]+)\.html/);if(!m)return '';return m[1]===slug?'':' <span class="tag bad">expected /p/'+esc(slug)+'.html</span>'}
 
 /* ----- generic list editor ----- */
-function fieldHtml(c,v,ri){
+function fieldHtml(c,v,ri,row,k){
   var type=c[2],w=(c[2]===2||c[3]===2)?'w2':'',lab=c[1],a='data-c="'+ri+'" data-name="'+c[0]+'"';
-  if(type==='img')return imgField(lab,v,a,'w2');
+  if(type==='img'){var fb=(k==='Teams'&&c[0]==='logo'&&!v)?DEFLOGO[String(row&&row[0]||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')]:'';return imgField(lab,v,a,'w2',fb)}
   if(type==='team')return '<label class="f">'+lab+'<input list="dl-teams" data-v '+a+' value="'+esc(v)+'"></label>';
   if(type==='date')return '<label class="f">'+lab+'<input type="date" data-v '+a+' value="'+esc(v)+'"></label>';
   if(type==='time')return '<label class="f">'+lab+'<input type="time" data-v '+a+' value="'+esc(v)+'"></label>';
@@ -414,7 +414,7 @@ function viewList(k){
   h+='<datalist id="dl-teams">'+teamNames().map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist><div id="l-rows">';
   d.rows.forEach(function(r,i){
     h+='<div class="card" data-i="'+i+'"><div class="row">';
-    def.cols.forEach(function(c,ci){h+=fieldHtml(c,r[ci]||'',ci)});
+    def.cols.forEach(function(c,ci){h+=fieldHtml(c,r[ci]||'',ci,r,k)});
     h+='</div><div class="tools"><span class="n">#'+(i+1)+' · '+esc(def.title(r))+'</span>';
     if(k==='Fixtures')h+='<button class="btn sm" data-a="res">Enter result</button>';
     if(k==='Teams'&&r[0])h+='<button class="btn sm" data-a="club">Club page</button>';
