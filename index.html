@@ -301,12 +301,17 @@ function upload(file,w){
 function imgField(label,val,attrs,cls,fb){
   return '<label class="f '+(cls||'')+'">'+esc(label)+'<span class="img"><input data-v '+attrs+' value="'+esc(val)+'" placeholder="'+(fb?'Built-in logo in use':'https://…')+'">'+
   (/^https?:|^data:/.test(val)?'<img src="'+esc(val)+'" alt="">':(fb?'<img src="'+fb+'" alt="">':''))+
-  '<button type="button" class="btn" data-up>Upload</button><button type="button" class="btn" data-lib>Library</button></span></label>';
+  '<button type="button" class="btn" data-up>Upload</button><button type="button" class="btn" data-lib>Library</button><button type="button" class="btn" data-rm title="Remove this photo">Remove</button></span></label>';
 }
 /* delegated image actions: find the input beside the button */
 document.addEventListener('click',function(e){
-  var b=e.target.closest('[data-up],[data-lib]');if(!b)return;
+  var b=e.target.closest('[data-up],[data-lib],[data-rm]');if(!b)return;
   var inp=b.parentNode.querySelector('input[data-v]');
+  if(b.hasAttribute('data-rm')){
+    if(!inp||!inp.value)return;
+    inp.value='';var pv=b.parentNode.querySelector('img');if(pv)pv.remove();
+    inp.dispatchEvent(new Event('input',{bubbles:true}));return;
+  }
   if(b.hasAttribute('data-up')){
     var fi=document.createElement('input');fi.type='file';fi.accept='image/*';
     fi.onchange=function(){if(!fi.files[0])return;b.textContent='…';
@@ -577,6 +582,8 @@ function viewClub(){
   var key='club:'+S.club;
   if(!S.data[key]){var p=S.pages[S.club.toLowerCase()],bk=slugify(S.club),bl=BUILTIN[bk]||BUILTIN[{'fc-chitwan':'chitwan-fc'}[bk]]||[];S.data[key]=parseClub(p?p.lines:bl);S.data[key]._built=!p&&bl.length>0}
   var d=S.data[key],page=S.pages[S.club.toLowerCase()];
+  if(!d.faces)d.faces=[];
+  if(!d.faces.length){[['head coach','Head coach'],['captain','Captain']].forEach(function(x){var v=(d.facts[x[0]]||'').replace(/\s*\(.*\)\s*$/,'').trim();d.faces.push([v,x[1],'','','',''])})}
   h+='<div class="bar"><span>'+(page?'<span class="tag ok">Custom page exists</span> <span class="mono">'+esc(pathOf(page.url))+'</span>'+warnSlug(page,slugify(S.club)):'<span class="tag">No custom page yet. Saving creates one.</span>')+'</span><span class="sp"></span><span id="c-d" class="tag warn" style="'+(S.dirty[key]?'':'display:none')+'">Unsaved</span><button class="btn pri" id="c-save" '+(S.dirty[key]?'':'disabled')+'>Save club page</button></div>';
   var SOC=['website','facebook','instagram','tiktok','x','youtube'],PH=['hero photo','hero photo 2','hero photo 3','photo credit','owner photo','about photo','about caption'];
   function fact(f){var v=d.facts[f[0].toLowerCase()]||'';return f[1]==='img'?imgField(f[0],v,'data-f="'+esc(f[0].toLowerCase())+'" data-name="photo"','w2'):'<label class="f">'+f[0]+'<input data-v data-f="'+esc(f[0].toLowerCase())+'" value="'+esc(v)+'"></label>'}
