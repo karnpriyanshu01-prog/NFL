@@ -152,7 +152,7 @@ var LISTS={
  Cities:{label:'Cities',hint:'Host cities and grounds.',cols:[['city','City'],['prov','Province'],['ground','Ground']],title:function(r){return r[0]||'New city'}},
  Hero:{label:'Hero',hint:'Homepage hero photo. Only use photos you have rights to.',cols:[['photo','Photo','img'],['credit','Credit']],title:function(){return 'Hero photo'}}
 };
-var FACTS=[['Founded'],['Home ground'],['Nickname'],['Tagline'],['Owner'],['Owner note'],['Head coach'],['Captain'],['Board'],['Colour names'],['Website'],['Facebook'],['Instagram'],['TikTok'],['X'],['YouTube'],['Hero photo','img'],['Hero photo 2','img'],['Hero photo 3','img'],['Photo credit'],['About photo','img'],['About caption']];
+var FACTS=[['Founded'],['Home ground'],['Nickname'],['Tagline'],['Owner'],['Owner note'],['Head coach'],['Captain'],['Board'],['Colour names'],['Website'],['Facebook'],['Instagram'],['TikTok'],['X'],['YouTube'],['Hero photo','img'],['Hero photo 2','img'],['Hero photo 3','img'],['Photo credit'],['Owner photo','img'],['About photo','img'],['About caption']];
 
 /* ---------- parse / serialize ---------- */
 function htmlToLines(html){
@@ -179,7 +179,7 @@ function serList(def,d){
   return out;
 }
 function parseClub(lines){
-  var d={facts:{},unk:[],colours:[],heading:'',story:[],miles:[],seasons:[],people:[],squad:[],gallery:[],extra:[]},sec='';
+  var d={facts:{},unk:[],colours:[],heading:'',story:[],miles:[],seasons:[],people:[],faces:[],squad:[],gallery:[],extra:[]},sec='';
   lines.forEach(function(l){
     var m=l.match(/^==\s*([^=]+?)\s*=*\s*$/);
     if(m){sec=m[1].toLowerCase();return}
@@ -191,6 +191,7 @@ function parseClub(lines){
     else if(sec==='seasons'){if(f.length>1)d.seasons.push([f[0],f.slice(1).join(' / ')])}
     else if(sec==='squad'){if(f[0]){while(f.length<4)f.push('');d.squad.push(f)}}
     else if(sec==='people'){if(f.length>1){while(f.length<3)f.push('');d.people.push(f)}}
+    else if(sec==='faces'){if(f[0]){while(f.length<6)f.push('');d.faces.push(f)}}
     else if(sec==='gallery'){if(f[0]){while(f.length<3)f.push('');d.gallery.push(f)}}
     else if(sec==='colours'||sec==='colors'){if(f.length>1)d.colours.push([f[0],f[1]])}
   });
@@ -205,6 +206,7 @@ function serClub(d){
   var mi=d.miles.map(clean).filter(Boolean);if(mi.length){o.push('','== Milestones');mi.forEach(function(x){o.push(x)})}
   var se=d.seasons.filter(function(r){return clean(r[0])});if(se.length){o.push('','== Seasons');se.forEach(function(r){o.push(rowLine(r))})}
   var pe=d.people.filter(function(r){return clean(r[0])});if(pe.length){o.push('','== People');pe.forEach(function(r){o.push(rowLine(r))})}
+  var fa=d.faces.filter(function(r){return clean(r[0])});if(fa.length){o.push('','== Faces');fa.forEach(function(r){o.push(rowLine(r))})}
   var sq=d.squad.filter(function(r){return clean(r[0])});if(sq.length){o.push('','== Squad');sq.forEach(function(r){o.push(rowLine(r))})}
   var ga=d.gallery.filter(function(r){return clean(r[0])});if(ga.length){o.push('','== Gallery');ga.forEach(function(r){o.push(rowLine(r))})}
   return o.filter(function(l,i){return l!==''||(i>0)}).filter(function(l){return l!==''});
@@ -576,7 +578,7 @@ function viewClub(){
   if(!S.data[key]){var p=S.pages[S.club.toLowerCase()],bk=slugify(S.club),bl=BUILTIN[bk]||BUILTIN[{'fc-chitwan':'chitwan-fc'}[bk]]||[];S.data[key]=parseClub(p?p.lines:bl);S.data[key]._built=!p&&bl.length>0}
   var d=S.data[key],page=S.pages[S.club.toLowerCase()];
   h+='<div class="bar"><span>'+(page?'<span class="tag ok">Custom page exists</span> <span class="mono">'+esc(pathOf(page.url))+'</span>'+warnSlug(page,slugify(S.club)):'<span class="tag">No custom page yet. Saving creates one.</span>')+'</span><span class="sp"></span><span id="c-d" class="tag warn" style="'+(S.dirty[key]?'':'display:none')+'">Unsaved</span><button class="btn pri" id="c-save" '+(S.dirty[key]?'':'disabled')+'>Save club page</button></div>';
-  var SOC=['website','facebook','instagram','tiktok','x','youtube'],PH=['hero photo','hero photo 2','hero photo 3','photo credit','about photo','about caption'];
+  var SOC=['website','facebook','instagram','tiktok','x','youtube'],PH=['hero photo','hero photo 2','hero photo 3','photo credit','owner photo','about photo','about caption'];
   function fact(f){var v=d.facts[f[0].toLowerCase()]||'';return f[1]==='img'?imgField(f[0],v,'data-f="'+esc(f[0].toLowerCase())+'" data-name="photo"','w2'):'<label class="f">'+f[0]+'<input data-v data-f="'+esc(f[0].toLowerCase())+'" value="'+esc(v)+'"></label>'}
   if(d._built)h+='<p class="card" style="border-color:var(--gold)">Showing the built-in details of this club. Edit anything, then press <b>Save club page</b>.</p>';
   h+='<div class="card"><b>Club logo and colours</b> are set in <a href="#" id="go-teams">Teams</a>. '+badge(S.club)+'</div>';
@@ -585,7 +587,7 @@ function viewClub(){
   h+='<div class="sec">Photos</div><div class="card"><div class="row">'+FACTS.filter(function(f){return PH.indexOf(f[0].toLowerCase())>=0}).map(fact).join('');
   h+='</div></div><div class="sec">Colours (up to 3)</div><div id="c-cols"></div><div class="sec">Story</div><div class="card"><label class="f">Heading<input data-v data-s="heading" value="'+esc(d.heading)+'"></label><label class="f" style="margin-top:8px">Paragraphs (one per line, no | sign)<textarea data-s="story" style="min-height:140px">'+esc(d.story.join('\n'))+'</textarea></label></div>';
   h+='<div class="sec">Milestones (one per line)</div><div class="card"><label class="f"><textarea data-s="miles" style="min-height:110px">'+esc(d.miles.join('\n'))+'</textarea></label></div>';
-  h+='<div class="sec">Seasons</div><div id="c-seasons"></div><div class="sec">Staff / people</div><div id="c-people"></div><div class="sec">Squad</div><div id="c-squad"></div><div class="sec">Gallery</div><div id="c-gallery"></div>';
+  h+='<div class="sec">Seasons</div><div id="c-seasons"></div><div class="sec">Faces of season one (captain, coach, marquee player)</div><p class="hint">Each person gets a poster card in a section on the club page. Add the photo, a short line and, if you like, a link to the announcement.</p><div id="c-faces"></div><div class="sec">Staff / people</div><div id="c-people"></div><div class="sec">Squad</div><div id="c-squad"></div><div class="sec">Gallery</div><div id="c-gallery"></div>';
   $('#main').innerHTML=h;
   var gt=$('#go-teams');if(gt)gt.onclick=function(e){e.preventDefault();S.tab='Teams';render()};
   $('#c-sel').onchange=function(){if(S.dirty[key]&&!confirm('Unsaved changes in this club will stay in memory but are not saved. Switch?')){this.value=S.club;return}S.club=this.value;viewClub()};
@@ -593,6 +595,7 @@ function viewClub(){
   var subs=[
    ['c-cols','colours',[['Colour name',0],['Hex colour',1,'color']],function(){return ['','#']},3],
    ['c-seasons','seasons',[['Year',0],['What happened',1,'wide']],function(){return ['','']}],
+   ['c-faces','faces',[['Name',0],['Role (e.g. Head coach)',1],['Photo',2,'img'],['Short line',3,'wide'],['Link (optional)',4],['Link label',5]],function(){return ['','','','','','']}],
    ['c-people','people',[['Name',0],['Role',1],['Photo',2,'img']],function(){return ['','','']}],
    ['c-squad','squad',[['Name',0],['Role',1],['Shirt number',2],['Photo',3,'img']],function(){return ['','','','']}],
    ['c-gallery','gallery',[['Photo',0,'img'],['Caption',1],['Photo credit',2]],function(){return ['','','']}]];
