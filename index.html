@@ -61,7 +61,7 @@ table.t th{background:#faf8f3;font-size:12px;text-transform:uppercase;letter-spa
 code{background:#eee;padding:1px 4px;border-radius:3px}
 .mono{font:12px/1.4 ui-monospace,Menlo,monospace}
 #ed{min-height:340px;border:1px solid var(--line);border-radius:0 0 6px 6px;padding:14px;background:#fff;line-height:1.7;font-size:16px;outline:none}
-#ed img,#ed iframe{max-width:100%;height:auto}#ed iframe{aspect-ratio:16/9;width:100%}#ed{overflow:hidden}.tb{position:relative;z-index:2}#ed h2{font-size:22px}#ed h3{font-size:18px}#ed blockquote{border-left:4px solid var(--red);margin:12px 0;padding-left:12px}
+#ed img,#ed iframe{max-width:100%;height:auto}#ed iframe{aspect-ratio:16/9;width:100%}#ed{overflow:hidden}.tb{position:relative;z-index:2}#ed img.nfl-s,#ed img.nfl-m,#ed img.nfl-l,#ed img.nfl-xl{display:block}#ed img.nfl-s{width:40%}#ed img.nfl-m{width:60%}#ed img.nfl-l{width:80%}#ed img.nfl-xl{width:100%}#ed img.nfl-c,#ed img.nfl-s:not(.nfl-al-l):not(.nfl-al-r),#ed img.nfl-m:not(.nfl-al-l):not(.nfl-al-r),#ed img.nfl-l:not(.nfl-al-l):not(.nfl-al-r){margin-left:auto;margin-right:auto}#ed img.nfl-al-r{margin-left:auto;margin-right:0}#ed img.nfl-al-l{margin-left:0;margin-right:auto}#ed img.nfl-sel{outline:3px solid #2F7BF0;outline-offset:2px}#ed img{cursor:pointer}#ed h2{font-size:22px}#ed h3{font-size:18px}#ed blockquote{border-left:4px solid var(--red);margin:12px 0;padding-left:12px}
 #ed-src{width:100%;min-height:340px;font:12px/1.5 ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:0 0 6px 6px;padding:10px}
 .tb{display:flex;flex-wrap:wrap;gap:4px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;padding:6px;background:#faf8f3}
 .tb .btn{padding:4px 9px;font-size:13px}
@@ -719,7 +719,7 @@ function viewPosts(){
     else if(confirm('Delete "'+p.title+'" permanently from Blogger?'))api('/blogs/'+S.blogId+'/posts/'+p.id,{method:'DELETE'}).then(function(){PS.items.splice(i,1);toast('Deleted');viewPosts()}).catch(function(er){toast(er.message,true)});
   };
 }
-function newPost(){S.post={id:'',status:'new',title:'',labels:[],desc:'',seoTitle:'',robots:'index',intro:'',cover:'',coverAlt:'',credit:'',html:'',published:'',url:''};S.dirty.post=false}
+function newPost(){S.post={id:'',status:'new',title:'',labels:[],desc:'',seoTitle:'',robots:'index',intro:'',cover:'',coverAlt:'',credit:'',html:'',published:'',url:'',slug:''};S.dirty.post=false}
 function editPost(id){
   $('#main').innerHTML='<p class="hint">Opening post…</p>';
   api('/blogs/'+S.blogId+'/posts/'+id+'?view=ADMIN').then(function(p){
@@ -758,11 +758,13 @@ function cleanHtml(html){
   d.body.querySelectorAll('iframe').forEach(function(n){if(!/^https:\/\/(www\.)?(youtube\.com|youtube-nocookie\.com|player\.vimeo\.com)\//.test(n.getAttribute('src')||''))n.remove()});
   d.body.querySelectorAll('*').forEach(function(n){[].slice.call(n.attributes).forEach(function(at){
     if(/^on/i.test(at.name)||((at.name==='href'||at.name==='src')&&/^\s*(javascript|data:text)/i.test(at.value)))n.removeAttribute(at.name)})});
+  d.body.querySelectorAll('img.nfl-sel').forEach(function(n){n.classList.remove('nfl-sel');if(!n.getAttribute('class'))n.removeAttribute('class')});
   return d.body.innerHTML;
 }
+function slugWords(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
 function predictUrl(p){
   if(p.url)return p.url;
-  var dt=p.published?new Date(p.published):new Date(),slug=String(p.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-[^-]*$/,function(m){return m}).replace(/-+$/,'');
+  var dt=p.published?new Date(p.published):new Date(),slug=String(p.slug?slugWords(p.slug):p.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-[^-]*$/,function(m){return m}).replace(/-+$/,'');
   return (cfg.blogUrl||'')+'/'+dt.getFullYear()+'/'+('0'+(dt.getMonth()+1)).slice(-2)+'/'+(slug||'post-title')+'.html';
 }
 var NEWS_TAGS=['Signings','Staff','Head coach','Assistant coach','Players','Partners','League','Match report','Interview','Announcement'];
@@ -783,6 +785,7 @@ function viewPost(){
    [['bold','<b>B</b>'],['italic','<i>I</i>'],['u','<u>U</u>'],['s','<s>S</s>']].map(function(b){return '<button type="button" class="btn" data-cmd="'+b[0]+'">'+b[1]+'</button>'}).join('')+
    '<label class="btn" title="Text colour" style="display:inline-flex;gap:4px;align-items:center">A<input type="color" id="tb-fore" value="#C8102E" style="width:22px;height:22px;padding:0;border:0"></label>'+
    '<label class="btn" title="Highlight" style="display:inline-flex;gap:4px;align-items:center">▮<input type="color" id="tb-back" value="#F2B441" style="width:22px;height:22px;padding:0;border:0"></label>'+
+   '<select id="tb-isz" class="btn" title="Click a photo in the text first, then choose its size"><option value="">Photo size…</option><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option><option value="xl">Extra large (full width)</option></select>'+
    [['l','⇤'],['c','↔'],['r','⇥'],['ul','• List'],['ol','1. List'],['quote','❝'],['link','Link'],['unlink','Unlink'],['img','Image'],['video','Video'],['more','Jump break'],['hr','—'],['clear','Clear']].map(function(b){return '<button type="button" class="btn" data-cmd="'+b[0]+'">'+b[1]+'</button>'}).join('')+
    '<span style="flex:1"></span><button type="button" class="btn" id="tb-prev">Preview</button><button type="button" class="btn" id="tb-html">HTML</button></div>'+
   '<div id="ed" contenteditable="true" spellcheck="true"></div><textarea id="ed-src" style="display:none"></textarea>'+
@@ -799,7 +802,7 @@ function viewPost(){
   '<label class="f" style="margin-top:8px">Meta description <span class="cnt" id="c-d"></span><textarea data-p="desc" style="min-height:80px" placeholder="120 to 160 characters">'+esc(p.desc)+'</textarea></label>'+
   '<label class="f" style="margin-top:8px">Indexing<select data-p="robots"><option value="index"'+(p.robots==='index'?' selected':'')+'>Index (allow Google)</option><option value="noindex"'+(p.robots==='noindex'?' selected':'')+'>Noindex (hide from Google)</option></select></label>'+
   '<div class="serp" style="margin-top:10px"><div class="u" id="sp-u"></div><div class="t" id="sp-t"></div><div class="d" id="sp-d"></div></div></div>'+
-  '<div class="card"><b>Address (permalink)</b><p class="hint mono" id="po-url" style="margin:6px 0"></p><p class="hint" style="margin:0">Blogger\'s API cannot set a custom address. It is made from the title when you first publish. To choose your own, press <b>Save as draft</b>, then <b>Open in Blogger</b>, set Permalink there, and publish.</p></div>'+
+  '<div class="card"><b>Address (permalink)</b>'+(p.status==='live'?'<p class="hint mono" id="po-url" style="margin:6px 0"></p><p class="hint" style="margin:0">This post is already published, so its address is fixed.</p>':'<label class="f" style="margin-top:8px">Custom address words<input id="po-slug" data-v data-p="slug" value="'+esc(p.slug||'')+'" placeholder="e.g. dharan-bulls-new-head-coach"></label><p class="hint mono" id="po-url" style="margin:6px 0"></p><p class="hint" style="margin:0">Leave empty to use the headline. Only English letters and numbers are used; Blogger cuts the address at about 40 characters. It is fixed the moment you publish.</p>')+'</div>'+
   '<div class="card"><label class="f">Publish date (optional)<input type="datetime-local" data-p="published" value="'+esc(p.published)+'"></label><p class="hint" style="margin:6px 0 0">Empty means now. Backdating or scheduling through the API is untested.</p></div>'+
   '<div class="card"><b>Checklist</b><ul class="chk" id="chk"></ul></div>'+
   '</div></div>';
@@ -855,10 +858,27 @@ function viewPost(){
   $('#tb-fmt').onchange=function(){if(htmlMode)return;restoreSel();document.execCommand('formatBlock',false,'<'+this.value+'>');p.html=ed.innerHTML;mark();stats()};
   $('#tb-fore').onchange=function(){if(htmlMode)return;restoreSel();document.execCommand('foreColor',false,this.value);p.html=ed.innerHTML;mark();stats()};
   $('#tb-back').onchange=function(){if(htmlMode)return;restoreSel();document.execCommand('hiliteColor',false,this.value);p.html=ed.innerHTML;mark();stats()};
+  var selImg=null;
+  function selectImg(im){if(selImg)selImg.classList.remove('nfl-sel');selImg=im;if(im)im.classList.add('nfl-sel');$('#tb-isz').value=im?((im.className.match(/nfl-(s|m|l|xl)\b/)||[])[1]||''):''}
+  ed.addEventListener('click',function(e){selectImg(e.target.tagName==='IMG'?e.target:null)});
+  $('#tb-isz').onchange=function(){
+    if(htmlMode)return;
+    if(!selImg||!ed.contains(selImg)){toast('Click the photo in the text first.',true);this.value='';return}
+    ['nfl-s','nfl-m','nfl-l','nfl-xl'].forEach(function(c){selImg.classList.remove(c)});
+    if(this.value)selImg.classList.add('nfl-'+this.value);
+    p.html=ed.innerHTML;mark();stats();
+  };
   $('#tb-prev').onclick=function(){var hh=htmlMode?cleanHtml(src.value):cleanHtml(ed.innerHTML);modal('<h3>Preview</h3><div style="max-width:680px;margin:auto;font-size:17px;line-height:1.7">'+(p.cover?'<img src="'+esc(p.cover)+'" style="width:100%;border-radius:6px" alt="">':'')+'<h1 style="font-size:28px;line-height:1.2">'+esc(p.title)+'</h1>'+(p.intro?'<p style="font-size:19px;color:#555">'+esc(p.intro)+'</p>':'')+hh.replace(/<!--more-->/g,'<hr style="border:0;border-top:2px dashed #bbb">')+'</div><p><button class="btn" id="m-x">Close</button></p>');$('#m-x').onclick=closeModal};
   $('#tb').addEventListener('click',function(e){
     var b=e.target.closest('[data-cmd]');if(!b)return;var c=b.getAttribute('data-cmd');
     if(htmlMode)return;
+    if(selImg&&ed.contains(selImg)&&(c==='l'||c==='c'||c==='r')){
+      ['nfl-al-l','nfl-al-r','nfl-c'].forEach(function(k){selImg.classList.remove(k)});
+      if(c==='l')selImg.classList.add('nfl-al-l');else if(c==='r')selImg.classList.add('nfl-al-r');else selImg.classList.add('nfl-c');
+      if(!/nfl-(s|m|l|xl)\b/.test(selImg.className))selImg.classList.add('nfl-m');
+      $('#tb-isz').value=(selImg.className.match(/nfl-(s|m|l|xl)\b/)||[])[1]||'';
+      p.html=ed.innerHTML;mark();stats();return;
+    }
     restoreSel();
     var x=document.execCommand.bind(document);
     if(c==='bold'||c==='italic')x(c);
@@ -892,13 +912,20 @@ function viewPost(){
     var body={title:p.title.trim(),content:buildPostHtml(p),labels:p.labels};
     if(p.published)body.published=new Date(p.published).toISOString();
     var bs=[$('#po-draft'),$('#po-pub')];bs.forEach(function(b){b.disabled=true});
-    var q;
+    var q,words=slugWords(p.slug),tw=slugWords(p.title);
+    var custom=mode==='publish'&&p.status!=='live'&&words&&words!==tw;
+    if(custom){
+      var fake=Object.assign({},body,{title:words});
+      var fin=function(r){return api('/blogs/'+S.blogId+'/posts/'+r.id,{method:'PATCH',body:{title:body.title}}).then(function(r2){r2.url=r2.url||r.url;return r2},function(er){throw new Error('The post is published, but putting back the real title failed ('+er.message+'). Open it in Blogger and fix the title.')})};
+      if(!p.id)q=api('/blogs/'+S.blogId+'/posts?isDraft=false',{method:'POST',body:fake}).then(fin);
+      else q=api('/blogs/'+S.blogId+'/posts/'+p.id,{method:'PATCH',body:fake}).then(function(){return api('/blogs/'+S.blogId+'/posts/'+p.id+'/publish',{method:'POST'})}).then(fin);
+    }else
     if(!p.id){q=api('/blogs/'+S.blogId+'/posts?isDraft='+(mode==='draft'),{method:'POST',body:body})}
     else{q=api('/blogs/'+S.blogId+'/posts/'+p.id,{method:'PATCH',body:body}).then(function(r){
       if(mode==='publish'&&p.status!=='live')return api('/blogs/'+S.blogId+'/posts/'+p.id+'/publish',{method:'POST'});
       return r})}
     q.then(function(r){p.id=r.id||p.id;p.url=r.url||p.url;p.status=(r.status||(mode==='publish'?'live':'draft')).toLowerCase();if(mode==='publish'&&!r.status)p.status='live';
-      S.dirty.post=false;PS.loaded=false;(p.labels||[]).forEach(function(l){PS.labels[l]=1});toast(mode==='publish'?'Published':'Saved as draft');viewPost();nav()})
+      S.dirty.post=false;PS.loaded=false;(p.labels||[]).forEach(function(l){PS.labels[l]=1});toast(mode==='publish'?('Published'+(custom&&p.url?': '+p.url:'')):'Saved as draft');viewPost();nav()})
     .catch(function(er){toast('Save failed: '+er.message,true);bs.forEach(function(b){b.disabled=false})});
   }
   $('#po-draft').onclick=function(){save('draft')};
