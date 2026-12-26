@@ -155,8 +155,11 @@ var LISTS={
  Authors:{label:'Authors',hint:'Writers shown on articles.',
   cols:[['name','Name'],['role','Role'],['bio','Short bio',2],['photo','Photo','img'],['fb','Facebook'],['ig','Instagram'],['x','X']],title:function(r){return r[0]||'New author'}},
  Cities:{label:'Cities',hint:'Host cities and grounds.',cols:[['city','City'],['prov','Province'],['ground','Ground']],title:function(r){return r[0]||'New city'}},
+ Images:{label:'Site images',fixed:1,hint:'Logos and photos used around the website. Upload once here and it changes everywhere it is used. Leave a box empty to keep the built-in image.',
+  cols:[['key','Where'],['url','Image','img']],title:function(r){return r[0]||'Image'}},
  Hero:{label:'Hero',hint:'Homepage hero photo. Only use photos you have rights to.',cols:[['photo','Photo','img'],['credit','Credit']],title:function(){return 'Hero photo'}}
 };
+var SITE_IMAGES=[['logo','Main logo','Header, footer, clubs page corner and the league tile. Use the white-text logo on a transparent background.'],['logo-dark','Round logo (dark text)','Centre of the club ring in the red section above the footer. Use the dark-text logo.'],['ribbon','Ribbon image','The blue, white and red ribbon behind the clubs page top and the footer.'],['home-hero','Home hero photo (computer)','Large photo at the top of the home page.'],['home-hero-phone','Home hero photo (phone)','Tall version for phones. Optional.'],['league-hero','League page top photo','The stadium photo at the top of The League page.'],['league-photo','League page glance photo','Photo under "The league at a glance". Optional.'],['league-huddle','League page huddle photo','Wide photo in the navy band lower on The League page.']];
 var FACTS=[['Founded'],['Home ground'],['Nickname'],['Tagline'],['Owner'],['Owner note'],['Head coach'],['Captain'],['Board'],['Colour names'],['Website'],['Facebook'],['Instagram'],['TikTok'],['X'],['YouTube'],['Hero photo','img'],['Hero photo 2','img'],['Hero photo 3','img'],['Photo credit'],['Owner photo','img'],['About photo','img'],['About caption']];
 
 /* ---------- parse / serialize ---------- */
@@ -180,7 +183,7 @@ function parseList(def,lines){
 }
 function serList(def,d){
   var out=d.pre.slice();
-  d.rows.forEach(function(r){var s=rowLine(r);if(s)out.push(s)});
+  d.rows.forEach(function(r){if(def.fixed&&!r[1])return;var s=rowLine(r);if(s)out.push(s)});
   return out;
 }
 function parseClub(lines){
@@ -346,7 +349,7 @@ function todayIso(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth
 function teamSelect(val,attrs){var names=teamNames();if(val&&names.indexOf(val)<0)names=names.concat([val]);
   return '<select data-v '+attrs+'><option value="">Choose team</option>'+names.map(function(n){return '<option'+(n===val?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select>'}
 function nav(){
-  var g0=[['posts','All posts'],['post','Write post']],g1=[['Fixtures'],['Results'],['standings','Standings']],g2=[['Teams'],['club','Club pages'],['Partners'],['Authors'],['Cities'],['Hero']];
+  var g0=[['posts','All posts'],['post','Write post']],g1=[['Fixtures'],['Results'],['standings','Standings']],g2=[['Teams'],['club','Club pages'],['Partners'],['Authors'],['Cities'],['Hero'],['Images','Site images']];
   var h='<a data-t="dash" class="'+(S.tab==='dash'?'on':'')+'">Dashboard</a><h6>Blog</h6>';
   function link(id,lab){var k=id==='standings'?'Standings':id;return '<a data-t="'+id+'" class="'+(S.tab===id?'on':'')+'">'+lab+(S.dirty[k]?'<i>●</i>':'')+'</a>'}
   g0.forEach(function(x){h+=link(x[0],x[1])});h+='<h6>Matches</h6>';
@@ -419,12 +422,14 @@ function fieldHtml(c,v,ri,row,k){
 }
 function viewList(k){
   var def=LISTS[k],d=S.data[k];
-  var h='<h2>'+def.label+'</h2><p class="hint">'+def.hint+'</p><div class="bar"><button class="btn" id="l-add">+ Add</button><button class="btn" id="l-bulk">Paste many</button>'+(def.sort!=null?'<button class="btn" id="l-sort">Sort by date</button>':'')+
+  if(def.fixed){d.rows=SITE_IMAGES.map(function(x){var e=d.rows.filter(function(r){return r[0]===x[0]})[0];return [x[0],e?e[1]:'']})}
+  var h='<h2>'+def.label+'</h2><p class="hint">'+def.hint+'</p><div class="bar"><button class="btn" id="l-add" style="'+(def.fixed?'display:none':'')+'">+ Add</button><button class="btn" id="l-bulk" style="'+(def.fixed?'display:none':'')+'">Paste many</button>'+(def.sort!=null?'<button class="btn" id="l-sort">Sort by date</button>':'')+
    '<span class="sp"></span><span id="l-dirty" class="tag warn" style="'+(S.dirty[k]?'':'display:none')+'">Unsaved</span><button class="btn pri" id="l-save" '+(S.dirty[k]?'':'disabled')+'>Save to Blogger</button></div>';
   if(k==='Teams'&&!S.pages.teams)h+='<p class="card" style="border-color:var(--gold)"><b>These are the 10 default clubs.</b> Add logos and colours, then press <b>Save to Blogger</b> once. After that every other page uses these.</p>';
   if(d.pre.length)h+='<p class="hint mono">Kept lines: '+esc(d.pre.join(' · '))+'</p>';
   h+='<datalist id="dl-teams">'+teamNames().map(function(n){return '<option value="'+esc(n)+'">'}).join('')+'</datalist><div id="l-rows">';
   d.rows.forEach(function(r,i){
+    if(def.fixed){var si=SITE_IMAGES[i];h+='<div class="card" data-i="'+i+'"><b>'+esc(si[1])+'</b><p class="hint" style="margin:4px 0 8px">'+esc(si[2])+'</p><div class="row">'+imgField('Image',r[1]||'','data-c="1" data-name="'+(si[0]==='logo'||si[0]==='logo-dark'?'logo':'photo')+'"','w2')+'</div></div>';return}
     h+='<div class="card" data-i="'+i+'"><div class="row">';
     def.cols.forEach(function(c,ci){h+=fieldHtml(c,r[ci]||'',ci,r,k)});
     h+='</div><div class="tools"><span class="n">#'+(i+1)+' · '+esc(def.title(r))+'</span>';
@@ -432,14 +437,14 @@ function viewList(k){
     if(k==='Teams'&&r[0])h+='<button class="btn sm" data-a="club">Club page</button>';
     h+='<button class="btn sm" data-a="up">↑</button><button class="btn sm" data-a="dn">↓</button><button class="btn sm" data-a="dup">Copy</button><button class="btn sm" data-a="del">Delete</button></div></div>';
   });
-  if(!d.rows.length)h+='<p class="hint">Nothing yet. Press + Add.</p>';
+  if(!d.rows.length&&!def.fixed)h+='<p class="hint">Nothing yet. Press + Add.</p>';
   h+='</div>';
   $('#main').innerHTML=h;
   var main=$('#main');
   function mark(){S.dirty[k]=true;$('#l-dirty').style.display='';$('#l-save').disabled=false;nav()}
   main.oninput=function(e){var inp=e.target.closest('[data-c]');if(!inp)return;var i=+inp.closest('[data-i]').getAttribute('data-i');
     d.rows[i][+inp.getAttribute('data-c')]=inp.value;
-    if(k==='Teams'||true){var n=inp.closest('.card').querySelector('.n');n.textContent='#'+(i+1)+' · '+def.title(d.rows[i])}
+    if(k==='Teams'||true){var n=inp.closest('.card').querySelector('.n');if(n)n.textContent='#'+(i+1)+' · '+def.title(d.rows[i])}
     if(inp.type!=='file'&&inp.closest('.img')){var im=inp.parentNode.querySelector('img');if(/^https?:|^data:/.test(inp.value)){if(!im){im=document.createElement('img');inp.after(im)}im.src=inp.value}else if(im)im.remove()}
     mark()};
   main.onclick=function(e){
