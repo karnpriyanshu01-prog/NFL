@@ -159,7 +159,7 @@ var LISTS={
   cols:[['key','Where'],['url','Image','img']],title:function(r){return r[0]||'Image'}},
  Hero:{label:'Hero',hint:'Homepage hero photo. Only use photos you have rights to.',cols:[['photo','Photo','img'],['credit','Credit']],title:function(){return 'Hero photo'}}
 };
-var SITE_IMAGES=[['logo','Main logo','Header, footer, clubs page corner and the league tile. Use the white-text logo on a transparent background.'],['logo-dark','Round logo (dark text)','Centre of the club ring in the red section above the footer. Use the dark-text logo.'],['ribbon','Ribbon image','The blue, white and red ribbon behind the clubs page top and the footer.'],['home-hero','Home hero photo (computer)','Large photo at the top of the home page.'],['home-hero-phone','Home hero photo (phone)','Tall version for phones. Optional.'],['league-hero','League page top photo','The stadium photo at the top of The League page.'],['league-photo','League page glance photo','Photo under "The league at a glance". Optional.'],['league-huddle','League page huddle photo','Wide photo in the navy band lower on The League page.']];
+var SITE_IMAGES=[['logo','Main logo','Header, footer, clubs page corner and the league tile. Use the white-text logo on a transparent background.'],['logo-dark','Round logo (dark text)','Centre of the club ring in the red section above the footer. Use the dark-text logo.'],['ribbon','Ribbon image','The blue, white and red ribbon behind the clubs page top and the footer.'],['home-hero','Home hero photo (computer)','Large photo at the top of the home page.'],['home-hero-phone','Home hero photo (phone)','Tall version for phones. Optional.'],['league-hero','League page top photo','The stadium photo at the top of The League page.'],['league-photo','League page glance photo','Photo under "The league at a glance". Optional.'],['league-huddle','League page huddle photo','Wide photo in the navy band lower on The League page.'],['news-hero','News page top image','Collage image on the right of the News page top.'],['icon','Small league icon','Square icon used on the News page next to League posts and the League filter.']];
 var FACTS=[['Founded'],['Home ground'],['Nickname'],['Tagline'],['Owner'],['Owner note'],['Head coach'],['Captain'],['Board'],['Colour names'],['Website'],['Facebook'],['Instagram'],['TikTok'],['X'],['YouTube'],['Hero photo','img'],['Hero photo 2','img'],['Hero photo 3','img'],['Photo credit'],['Owner photo','img'],['About photo','img'],['About caption']];
 
 /* ---------- parse / serialize ---------- */
@@ -231,7 +231,24 @@ function closeModal(){$('#modal').classList.remove('on')}
 $('#modal').addEventListener('click',function(e){if(e.target===this)closeModal()});
 
 /* ---------- Google + Blogger ---------- */
-var tokClient=null;
+var tokClient=null,tokWait=null,refTimer=null;
+function refreshToken(){
+  return new Promise(function(res,rej){
+    if(!tokClient){rej(new Error('Session expired. Sign in again.'));return}
+    if(tokWait){var prev=tokWait;tokWait={res:function(){prev.res();res()},rej:function(e){prev.rej(e);rej(e)}};return}
+    tokWait={res:res,rej:rej};
+    try{tokClient.requestAccessToken({prompt:''})}catch(e){tokWait=null;rej(e)}
+    setTimeout(function(){if(tokWait){var w=tokWait;tokWait=null;w.rej(new Error('Session expired. Sign in again.'))}},25000);
+  });
+}
+function armRefresh(){
+  clearTimeout(refTimer);
+  var ms=Math.max(30000,(S.exp||0)-Date.now()-180000);
+  refTimer=setTimeout(function(){if(S.token)refreshToken().catch(function(){})},ms);
+}
+/* any tap near the end of the hour renews the sign-in quietly, so you stay signed in while working */
+document.addEventListener('click',function(){if(S.token&&S.exp&&!tokWait&&Date.now()>S.exp-600000)refreshToken().catch(function(){})},true);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.token&&S.exp&&!tokWait&&Date.now()>S.exp-300000)refreshToken().catch(function(){})});
 function loadGIS(cb){
   if(window.google&&google.accounts&&google.accounts.oauth2)return cb();
   var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=cb;s.onerror=function(){toast('Could not load Google sign-in script. Check internet / ad blocker.',true)};document.head.appendChild(s);
@@ -241,23 +258,31 @@ function login(){
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){toast('Google sign-in is still loading. Wait 2 seconds and tap again.',true);loadGIS(function(){});return}
   (function(){
     tokClient=google.accounts.oauth2.initTokenClient({client_id:cfg.clientId,scope:SCOPE,callback:function(r){
-      if(r&&r.access_token){S.token=r.access_token;setStatus();boot()}
-      else toast('Sign in failed'+(r&&r.error?': '+r.error:''),true);
-    },error_callback:function(e){toast('Sign in problem: '+(e&&e.type||'unknown'),true)}});
+      if(r&&r.access_token){S.token=r.access_token;S.exp=Date.now()+((+r.expires_in||3600)-60)*1000;setStatus();armRefresh();
+        if(tokWait){var w=tokWait;tokWait=null;w.res()}else boot()}
+      else{if(tokWait){var w2=tokWait;tokWait=null;w2.rej(new Error('Session expired. Sign in again.'))}else toast('Sign in failed'+(r&&r.error?': '+r.error:''),true)}
+    },error_callback:function(e){if(tokWait){var w3=tokWait;tokWait=null;w3.rej(new Error('Session expired. Sign in again.'))}else toast('Sign in problem: '+(e&&e.type||'unknown'),true)}});
     tokClient.requestAccessToken({prompt:''});
   })();
 }
 function logout(){
   if(anyDirty()&&!confirm('You have unsaved changes. Sign out anyway?'))return;
   try{if(window.google&&S.token)google.accounts.oauth2.revoke(S.token,function(){})}catch(e){}
-  S.token=null;S.loaded=false;S.pages={};S.data={};S.dirty={};setStatus();render();
+  clearTimeout(refTimer);S.token=null;S.exp=0;S.loaded=false;S.pages={};S.data={};S.dirty={};setStatus();render();
+}
+function rawApi(path,opt){
+  return fetch(API+path,{method:opt.method||'GET',headers:Object.assign({'Authorization':'Bearer '+S.token},opt.body?{'Content-Type':'application/json'}:{}),body:opt.body?JSON.stringify(opt.body):undefined})
+  .then(function(r){return r.text().then(function(t){var j={};try{j=JSON.parse(t)}catch(e){}
+    if(!r.ok){var m=(j.error&&j.error.message)||('HTTP '+r.status);var er=new Error(r.status===401?'Session expired. Sign in again.':m);er.code=r.status;throw er}
+    return j})});
 }
 function api(path,opt){
   opt=opt||{};
-  return fetch(API+path,{method:opt.method||'GET',headers:Object.assign({'Authorization':'Bearer '+S.token},opt.body?{'Content-Type':'application/json'}:{}),body:opt.body?JSON.stringify(opt.body):undefined})
-  .then(function(r){return r.text().then(function(t){var j={};try{j=JSON.parse(t)}catch(e){}
-    if(!r.ok){var m=(j.error&&j.error.message)||('HTTP '+r.status);if(r.status===401){S.token=null;setStatus();m='Session expired. Sign in again.'}throw new Error(m)}
-    return j})});
+  var expired=function(e){S.token=null;setStatus();throw e};
+  var pre=(S.token&&S.exp&&Date.now()>S.exp-120000)?refreshToken().catch(function(){}):Promise.resolve();
+  return pre.then(function(){return rawApi(path,opt)}).catch(function(e){
+    if(e&&e.code===401&&!opt._r){opt._r=1;return refreshToken().then(function(){return rawApi(path,opt)}).catch(expired)}
+    throw e});
 }
 function boot(){
   $('#main').innerHTML='<p class="hint">Loading your blog…</p>';
@@ -740,6 +765,7 @@ function predictUrl(p){
   var dt=p.published?new Date(p.published):new Date(),slug=String(p.title||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-[^-]*$/,function(m){return m}).replace(/-+$/,'');
   return (cfg.blogUrl||'')+'/'+dt.getFullYear()+'/'+('0'+(dt.getMonth()+1)).slice(-2)+'/'+(slug||'post-title')+'.html';
 }
+var NEWS_TAGS=['Signings','Staff','Head coach','Assistant coach','Players','Partners','League','Match report','Interview','Announcement'];
 function viewPost(){
   if(!S.post)newPost();
   var p=S.post,main=$('#main');
@@ -762,6 +788,12 @@ function viewPost(){
   '<div id="ed" contenteditable="true" spellcheck="true"></div><textarea id="ed-src" style="display:none"></textarea>'+
   '<p class="hint" style="margin-top:6px">Tip: a heading "Quick facts" followed by a list of "Label: value" lines, and a heading "FAQs", get special styling on the site.</p>'+
   '</div><div>'+
+  '<div class="card"><b>News page</b> <span class="hint">(how this story appears on the website)</span>'+
+   '<label class="f" style="margin-top:8px">Club<select id="np-club"></select></label>'+
+   '<label class="f" style="margin-top:8px">Red tag on the card<input id="np-tag" list="dl-tags" placeholder="Staff, Signings, Head coach, Partners, League…"></label>'+
+   '<datalist id="dl-tags">'+NEWS_TAGS.map(function(t){return '<option value="'+esc(t)+'">'}).join('')+'</datalist>'+
+   '<label class="f" style="margin-top:8px">Where to show<select id="np-top"><option value="0">More news (normal)</option><option value="1">Top stories (big, at the top)</option></select></label>'+
+   '<p class="hint" style="margin:8px 0 0">Choose the club, the tag and the place here. The labels below update by themselves. Up to 3 Top stories show; the newest comes first.</p></div>'+
   '<div class="card"><b>Labels</b> <span class="hint">(categories)</span><div class="chips" id="chips"></div><datalist id="dl-labels">'+labs.map(function(l){return '<option value="'+esc(l)+'">'}).join('')+'</datalist></div>'+
   '<div class="card"><b>Search appearance (SEO)</b><label class="f" style="margin-top:8px">SEO title <span class="cnt" id="c-t"></span><input data-v data-p="seoTitle" value="'+esc(p.seoTitle)+'" placeholder="Leave empty to use the headline"></label>'+
   '<label class="f" style="margin-top:8px">Meta description <span class="cnt" id="c-d"></span><textarea data-p="desc" style="min-height:80px" placeholder="120 to 160 characters">'+esc(p.desc)+'</textarea></label>'+
@@ -790,6 +822,22 @@ function viewPost(){
     var li=$('#lab-in');li.onkeydown=function(e){if(e.key==='Enter'||e.key===','){e.preventDefault();var v=li.value.trim().replace(/,/g,'');if(v&&p.labels.indexOf(v)<0){p.labels.push(v);mark();chips();stats();$('#lab-in').focus()}}};
     li.onchange=function(){var v=li.value.trim();if(v&&p.labels.indexOf(v)<0){p.labels.push(v);mark();chips();stats()}};
   }
+  function npSync(){
+    var teams=teamNames(),lows=teams.map(function(x){return x.toLowerCase()}),tl=NEWS_TAGS.map(function(x){return x.toLowerCase()});
+    var club=p.labels.filter(function(l){return lows.indexOf(l.toLowerCase())>-1})[0]||'';
+    var tag=p.labels.filter(function(l){return tl.indexOf(l.toLowerCase())>-1})[0]||'';
+    $('#np-club').innerHTML='<option value="">League news (no club)</option>'+teams.map(function(t){return '<option'+(t===club?' selected':'')+'>'+esc(t)+'</option>'}).join('');
+    $('#np-tag').value=tag;$('#np-top').value=p.labels.indexOf('Featured')>-1?'1':'0';
+  }
+  function npSet(kind,val){
+    var teams=teamNames().map(function(x){return x.toLowerCase()}),tl=NEWS_TAGS.map(function(x){return x.toLowerCase()});
+    p.labels=p.labels.filter(function(l){var k=l.toLowerCase();if(kind==='club')return teams.indexOf(k)<0;if(kind==='tag')return tl.indexOf(k)<0;return l!=='Featured'});
+    if(val)p.labels.push(val);mark();chips();stats();
+  }
+  npSync();
+  $('#np-club').onchange=function(){npSet('club',this.value)};
+  $('#np-tag').onchange=function(){npSet('tag',this.value.trim())};
+  $('#np-top').onchange=function(){npSet('top',this.value==='1'?'Featured':'')};
   chips();stats();
   main.oninput=function(e){var t=e.target;
     if(t===ed){p.html=ed.innerHTML}else if(t===src){p.html=src.value}
@@ -797,7 +845,7 @@ function viewPost(){
       if(t.closest&&t.closest('.img')){var im=t.parentNode.querySelector('img');if(/^https?:/.test(t.value)){if(!im){im=document.createElement('img');t.after(im)}im.src=t.value}else if(im)im.remove()}}
     else return;
     mark();stats()};
-  main.onclick=function(e){var c=e.target.closest('.chip');if(c){p.labels.splice(+c.getAttribute('data-x'),1);mark();chips();stats()}};
+  main.onclick=function(e){var c=e.target.closest('.chip');if(c){p.labels.splice(+c.getAttribute('data-x'),1);mark();chips();stats();npSync()}};
   ed.addEventListener('paste',function(e){var h=e.clipboardData&&e.clipboardData.getData('text/html');if(h){e.preventDefault();document.execCommand('insertHTML',false,cleanHtml(h).replace(/\sstyle="[^"]*"/g,'').replace(/\sclass="[^"]*"/g,''))}});
   var saved=null;
   function saveSel(){var sel=window.getSelection();if(sel.rangeCount&&ed.contains(sel.anchorNode))saved=sel.getRangeAt(0).cloneRange()}
