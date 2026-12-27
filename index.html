@@ -719,7 +719,7 @@ function viewPosts(){
     else if(confirm('Delete "'+p.title+'" permanently from Blogger?'))api('/blogs/'+S.blogId+'/posts/'+p.id,{method:'DELETE'}).then(function(){PS.items.splice(i,1);toast('Deleted');viewPosts()}).catch(function(er){toast(er.message,true)});
   };
 }
-function newPost(){S.post={id:'',status:'new',title:'',labels:[],desc:'',seoTitle:'',robots:'index',intro:'',cover:'',coverAlt:'',credit:'',html:'',published:'',url:'',slug:''};S.dirty.post=false}
+function newPost(){S.post={id:'',status:'new',title:'',labels:[],desc:'',seoTitle:'',robots:'index',intro:'',cover:'',coverAlt:'',credit:'',html:'',published:'',url:'',slug:'',kw:''};S.dirty.post=false}
 function editPost(id){
   $('#main').innerHTML='<p class="hint">Opening post…</p>';
   api('/blogs/'+S.blogId+'/posts/'+id+'?view=ADMIN').then(function(p){
@@ -730,8 +730,8 @@ function editPost(id){
 }
 function parsePostHtml(html){
   var d=new DOMParser().parseFromString('<body>'+html,'text/html'),b=d.body;
-  var o={desc:'',seoTitle:'',robots:'index',intro:'',cover:'',coverAlt:'',credit:'',html:''};
-  var m=b.querySelector('.nfk-seo');if(m){o.desc=m.getAttribute('data-desc')||'';o.seoTitle=m.getAttribute('data-title')||'';o.robots=/noindex/i.test(m.getAttribute('data-robots')||'')?'noindex':'index';m.remove()}
+  var o={desc:'',seoTitle:'',robots:'index',intro:'',cover:'',coverAlt:'',credit:'',html:'',kw:''};
+  var m=b.querySelector('.nfk-seo');if(m){o.desc=m.getAttribute('data-desc')||'';o.seoTitle=m.getAttribute('data-title')||'';o.kw=m.getAttribute('data-kw')||'';o.robots=/noindex/i.test(m.getAttribute('data-robots')||'')?'noindex':'index';m.remove()}
   var i=b.querySelector('.nfk-intro');if(i){o.intro=i.textContent.trim();i.remove()}
   var f=b.firstElementChild;
   if(f&&f.querySelector&&f.querySelector('img')&&(f.matches('table.tr-caption-container')||f.matches('div.separator'))){
@@ -743,7 +743,7 @@ function parsePostHtml(html){
 function buildPostHtml(p){
   var out=[],a=function(x){return esc(x)};
   var rob=p.robots==='noindex'?'noindex,follow':'';
-  if(p.desc||p.seoTitle||rob)out.push('<div class="nfk-seo" style="display:none" data-title="'+a(p.seoTitle)+'" data-desc="'+a(p.desc)+'" data-robots="'+a(rob)+'"></div>');
+  if(p.desc||p.seoTitle||rob||p.kw)out.push('<div class="nfk-seo" style="display:none" data-title="'+a(p.seoTitle)+'" data-desc="'+a(p.desc)+'" data-robots="'+a(rob)+'" data-kw="'+a(p.kw||'')+'"></div>');
   if(p.intro)out.push('<div class="nfk-intro">'+a(p.intro)+'</div>');
   if(p.cover){
     var img='<img src="'+a(p.cover)+'" alt="'+a(p.coverAlt||p.title)+'">';
@@ -798,7 +798,7 @@ function viewPost(){
    '<label class="f" style="margin-top:8px">Where to show<select id="np-top"><option value="0">More news (normal)</option><option value="1">Top stories (big, at the top)</option></select></label>'+
    '<p class="hint" style="margin:8px 0 0">Choose the club, the tag and the place here. The labels below update by themselves. Up to 3 Top stories show; the newest comes first.</p></div>'+
   '<div class="card"><b>Labels</b> <span class="hint">(categories)</span><div class="chips" id="chips"></div><datalist id="dl-labels">'+labs.map(function(l){return '<option value="'+esc(l)+'">'}).join('')+'</datalist></div>'+
-  '<div class="card"><b>Search appearance (SEO)</b><label class="f" style="margin-top:8px">SEO title <span class="cnt" id="c-t"></span><input data-v data-p="seoTitle" value="'+esc(p.seoTitle)+'" placeholder="Leave empty to use the headline"></label>'+
+  '<div class="card"><b>Search appearance (SEO)</b><label class="f" style="margin-top:8px">Focus keyword <span class="hint">(the words people will search, e.g. "dharan bulls head coach")</span><input data-v data-p="kw" value="'+esc(p.kw||'')+'" placeholder="2 to 4 words"></label><label class="f" style="margin-top:8px">SEO title <span class="cnt" id="c-t"></span><input data-v data-p="seoTitle" value="'+esc(p.seoTitle)+'" placeholder="Leave empty to use the headline"></label>'+
   '<label class="f" style="margin-top:8px">Meta description <span class="cnt" id="c-d"></span><textarea data-p="desc" style="min-height:80px" placeholder="120 to 160 characters">'+esc(p.desc)+'</textarea></label>'+
   '<label class="f" style="margin-top:8px">Indexing<select data-p="robots"><option value="index"'+(p.robots==='index'?' selected':'')+'>Index (allow Google)</option><option value="noindex"'+(p.robots==='noindex'?' selected':'')+'>Noindex (hide from Google)</option></select></label>'+
   '<div class="serp" style="margin-top:10px"><div class="u" id="sp-u"></div><div class="t" id="sp-t"></div><div class="d" id="sp-d"></div></div></div>'+
@@ -817,7 +817,11 @@ function viewPost(){
     $('#sp-u').textContent=predictUrl(p);$('#sp-t').textContent=(t||'Headline')+' | '+(S.blogName||'');$('#sp-d').textContent=(d||'Your description appears here.').slice(0,160);
     $('#po-url').textContent=predictUrl(p)+(p.url?'':'  (approximate)');
     var tmp=document.createElement('div');tmp.innerHTML=p.html;var words=(tmp.textContent.match(/\S+/g)||[]).length;
-    var items=[[p.title&&p.title.length>=20&&p.title.length<=70,'Headline 20 to 70 characters'],[(p.desc||'').length>=100&&(p.desc||'').length<=160,'Meta description 100 to 160 characters'],[!!p.cover,'Cover image added'],[!p.cover||!!(p.coverAlt||'').trim(),'Cover image has alt text'],[p.labels.length>0,'At least one label'],[words>=300,'Body has 300+ words ('+words+')'],[!!tmp.querySelector('h2'),'Has at least one H2 subheading'],[!!tmp.querySelector('a[href]'),'Has a link (internal or source)']];
+    var kw=(p.kw||'').toLowerCase().trim(),has=function(t){return !!kw&&String(t||'').toLowerCase().indexOf(kw)>-1};
+    var firstP=(tmp.querySelector('p')||{}).textContent||'';
+    var imgs=[].slice.call(tmp.querySelectorAll('img')),noAlt=imgs.filter(function(i){return !(i.getAttribute('alt')||'').trim()}).length;
+    var sw=slugWords(p.slug||p.title);
+    var items=[[p.title&&p.title.length>=20&&p.title.length<=70,'Headline 20 to 70 characters'],[(p.desc||'').length>=100&&(p.desc||'').length<=160,'Meta description 100 to 160 characters'],[!!p.cover,'Cover image added'],[!p.cover||!!(p.coverAlt||'').trim(),'Cover image has alt text'],[noAlt===0,'All photos in the text have alt text'+(noAlt?' ('+noAlt+' missing)':'')],[p.labels.length>0,'At least one label'],[words>=300,'Body has 300+ words ('+words+')'],[!!tmp.querySelector('h2'),'Has at least one H2 subheading'],[!!tmp.querySelector('a[href]'),'Has a link (internal or source)'],[!!kw,'Focus keyword set'],[!kw||has(p.title),'Keyword is in the headline'],[!kw||has(p.desc),'Keyword is in the meta description'],[!kw||has(p.intro+' '+firstP),'Keyword is in the first paragraph'],[!kw||sw.indexOf(kw.replace(/[^a-z0-9]+/g,' ').trim())>-1,'Keyword is in the address words'],[p.status==='live'||sw.split(' ').length<=8,'Address is short (up to 8 words)']];
     $('#chk').innerHTML=items.map(function(i){return '<li class="'+(i[0]?'ok':'')+'">'+i[1]+'</li>'}).join('');
   }
   function chips(){
