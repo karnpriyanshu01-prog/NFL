@@ -124,7 +124,9 @@ details.more .row{margin-top:8px}
 var $=function(s,r){return (r||document).querySelector(s)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var API='https://blogger.googleapis.com/v3';
-var SCOPE='https://www.googleapis.com/auth/blogger';
+var SCOPE='https://www.googleapis.com/auth/blogger openid email';
+function getHint(){try{return localStorage.getItem('nfl_hint')||''}catch(e){return ''}}
+function fetchHint(){fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+S.token}}).then(function(r){return r.json()}).then(function(j){if(j&&j.email){try{localStorage.setItem('nfl_hint',j.email)}catch(e){}}}).catch(function(){})}
 
 /* ---------- settings (stored in this browser only; token never stored) ---------- */
 var cfg={clientId:'',blogUrl:'',cloud:'',preset:''};
@@ -237,7 +239,7 @@ function refreshToken(){
     if(!tokClient){rej(new Error('Session expired. Sign in again.'));return}
     if(tokWait){var prev=tokWait;tokWait={res:function(){prev.res();res()},rej:function(e){prev.rej(e);rej(e)}};return}
     tokWait={res:res,rej:rej};
-    try{tokClient.requestAccessToken({prompt:''})}catch(e){tokWait=null;rej(e)}
+    try{tokClient.requestAccessToken({prompt:'',hint:getHint()})}catch(e){tokWait=null;rej(e)}
     setTimeout(function(){if(tokWait){var w=tokWait;tokWait=null;w.rej(new Error('Session expired. Sign in again.'))}},25000);
   });
 }
@@ -258,11 +260,11 @@ function login(){
   if(!(window.google&&google.accounts&&google.accounts.oauth2)){toast('Google sign-in is still loading. Wait 2 seconds and tap again.',true);loadGIS(function(){});return}
   (function(){
     tokClient=google.accounts.oauth2.initTokenClient({client_id:cfg.clientId,scope:SCOPE,callback:function(r){
-      if(r&&r.access_token){S.token=r.access_token;S.exp=Date.now()+((+r.expires_in||3600)-60)*1000;setStatus();armRefresh();
+      if(r&&r.access_token){S.token=r.access_token;S.exp=Date.now()+((+r.expires_in||3600)-60)*1000;setStatus();armRefresh();if(!getHint())fetchHint();
         if(tokWait){var w=tokWait;tokWait=null;w.res()}else boot()}
       else{if(tokWait){var w2=tokWait;tokWait=null;w2.rej(new Error('Session expired. Sign in again.'))}else toast('Sign in failed'+(r&&r.error?': '+r.error:''),true)}
     },error_callback:function(e){if(tokWait){var w3=tokWait;tokWait=null;w3.rej(new Error('Session expired. Sign in again.'))}else toast('Sign in problem: '+(e&&e.type||'unknown'),true)}});
-    tokClient.requestAccessToken({prompt:''});
+    tokClient.requestAccessToken({prompt:'',hint:getHint()});
   })();
 }
 function logout(){
